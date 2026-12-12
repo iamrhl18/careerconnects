@@ -31,6 +31,7 @@ class Integrations {
     private final HttpClient http;
     private final ObjectMapper json;
     private final List<Board> boards;
+    private final boolean indiaOnly;
     private final String groqUrl;
     private final String groqKey;
     private final String groqModel;
@@ -46,9 +47,16 @@ class Integrations {
                  @Value("${app.greenhouse.url}") String greenhouseUrl,
                  @Value("${app.lever.boards}") String lever,
                  @Value("${app.lever.url}") String leverUrl,
+                 @Value("${app.smartrecruiters.boards}") String smartBoards,
+                 @Value("${app.smartrecruiters.url}") String smartUrl,
+                 @Value("${app.ashby.boards}") String ashbyBoards,
+                 @Value("${app.ashby.url}") String ashbyUrl,
+                 @Value("${app.recruitee.boards}") String recruiteeBoards,
+                 @Value("${app.india-only}") boolean indiaOnly,
                  @Value("${app.groq.url}") String groqUrl, @Value("${app.groq.key}") String groqKey,
                  @Value("${app.groq.model}") String groqModel, @Value("${app.http.timeout-seconds}") long seconds) {
         this.store = store;
+        this.indiaOnly = indiaOnly;
         this.http = http;
         this.json = json;
         this.groqUrl = groqUrl;
@@ -58,6 +66,9 @@ class Integrations {
         var configured = new ArrayList<Board>();
         configure(configured, "GREENHOUSE", greenhouse, greenhouseUrl);
         configure(configured, "LEVER", lever, leverUrl);
+        configure(configured, "SMARTRECRUITERS", smartBoards, smartUrl);
+        configure(configured, "ASHBY", ashbyBoards, ashbyUrl);
+        configure(configured, "RECRUITEE", recruiteeBoards, "https://");
         boards = List.copyOf(configured);
     }
 
@@ -81,7 +92,7 @@ class Integrations {
 
     synchronized Sync start() {
         if (status.running()) return status;
-        if (boards.isEmpty()) throw Listing.invalid("Configure at least one Greenhouse or Lever board on the backend.");
+        if (boards.isEmpty()) throw Listing.invalid("Configure at least one supported job board on the backend.");
         status = new Sync(true, List.of(), "Sync in progress");
         CompletableFuture.runAsync(this::sync);
         return status;
@@ -110,6 +121,20 @@ class Integrations {
         var listings = new ArrayList<ListingStore.Imported>();
         if (board.source().equals("GREENHOUSE")) {
             append(board, get(board.url() + "/jobs?content=true").path("jobs"), listings);
+        } else if (board.source().equals("ASHBY")) {
+            appendAshby(board, get(board.url()).path("jobs"), listings);
+        } else if (board.source().equals("SMARTRECRUITERS")) {
+            int offset = 0;
+            int limit = 100;
+            while (true) {
+                JsonNode response = get(board.url() + "/postings?limit=" + limit + "&offset=" + offset);
+                JsonNode batch = response.path("content");
+                appendSmartRecruiters(board, batch, listings);
+                offset += batch.size();
+                if (batch.size() < limit || offset >= response.path("totalFound").asInt(offset)) break;
+            }
+        } else if (board.source().equals("RECRUITEE")) {
+            appendRecruitee(board, get("https://" + board.slug() + ".recruitee.com/api/offers/").path("offers"), listings);
         } else {
             int limit = 100;
             int skip = 0;
@@ -125,6 +150,9 @@ class Integrations {
                 skip += batch.size();
                 if (skip >= 10000) throw new IOException("Board exceeds sync limit");
             }
+        }
+        if (indiaOnly) {
+            listings.removeIf(row -> !isIndia(row.draft().location()));
         }
         return listings;
     }
@@ -162,6 +190,68 @@ class Integrations {
                 limit(url, 2048), "").validated();
             listings.add(new ListingStore.Imported(board.source() + ":" + board.slug() + ":" + id, draft));
         }
+    }
+
+    private void appendAshby(Board board, JsonNode batch, List<ListingStore.Imported> listings) throws IOException {
+        if (!batch.isArray()) throw new IOException("Expected an Ashby jobs array");
+        for (JsonNode job : batch) {
+            if (!job.path("isListed").asBoolean(true)) continue;
+            String location = job.path("location").asText("");
+            if (indiaOnly && !isIndia(location)) continue;
+            add(board, job.path("id").asText(""), job.path("title").asText(""), location,
+                job.path("descriptionHtml").asText(job.path("description").asText("")),
+                job.path("applyUrl").asText(""), job.path("employmentType").asText(""),
+                job.path("workplaceType").asText(job.path("locationType").asText("")), listings);
+        }
+    }
+
+    private void appendSmartRecruiters(Board board, JsonNode batch, List<ListingStore.Imported> listings) throws IOException {
+        if (!batch.isArray()) throw new IOException("Expected a SmartRecruiters postings array");
+        for (JsonNode job : batch) {
+            JsonNode loc = job.path("location");
+            String location = String.join(", ", List.of(loc.path("city").asText(""), loc.path("region").asText(""),
+                loc.path("country").asText("")).stream().filter(value -> !value.isBlank()).toList());
+            if (indiaOnly && !isIndia(location)) continue;
+            String description = job.path("jobAd").path("sections").toString();
+            add(board, job.path("id").asText(""), job.path("name").asText(""), location, description,
+                job.path("ref").asText(""), job.path("typeOfEmployment").path("label").asText(""),
+                job.path("location").path("remote").asBoolean() ? "REMOTE" : "", listings);
+        }
+    }
+
+    private void appendRecruitee(Board board, JsonNode batch, List<ListingStore.Imported> listings) throws IOException {
+        if (!batch.isArray()) throw new IOException("Expected a Recruitee offers array");
+        for (JsonNode job : batch) {
+            JsonNode loc = job.path("location");
+            String location = String.join(", ", List.of(loc.path("city").asText(""), loc.path("country").asText(""))
+                .stream().filter(value -> !value.isBlank()).toList());
+            if (indiaOnly && !isIndia(location)) continue;
+            add(board, job.path("id").asText(""), job.path("title").asText(""), location,
+                job.path("description").asText(""), job.path("careers_url").asText(""),
+                job.path("employment_type").asText(""), "", listings);
+        }
+    }
+
+    private void add(Board board, String id, String title, String location, String description,
+                     String applyUrl, String employment, String workplaceType, List<ListingStore.Imported> listings) {
+        if (id.isBlank() || title.isBlank()) return;
+        if (indiaOnly && !isIndia(location)) return;
+        String type = INTERNSHIP.matcher(title + " " + employment).find() ? "INTERNSHIP" : "JOB";
+        String arrangement = workplaceType.toLowerCase(Locale.ROOT);
+        String workplace = arrangement.contains("remote") ? "REMOTE"
+            : arrangement.contains("hybrid") ? "HYBRID"
+            : arrangement.contains("onsite") || arrangement.contains("on-site") ? "ONSITE"
+            : location.toLowerCase(Locale.ROOT).contains("remote") ? "REMOTE" : "UNSPECIFIED";
+        String text = description.contains("<") ? htmlText(description) : description;
+        var draft = new Listing.Draft(limit(title, 240), board.company(), limit(location, 240), type, workplace,
+            text.isBlank() ? "See the employer’s original listing for the full description." : limit(text, 100000),
+            limit(applyUrl, 2048), "").validated();
+        // The external ID is namespaced by source and board to keep provider IDs unique.
+        listings.add(new ListingStore.Imported(board.source() + ":" + board.slug() + ":" + id, draft));
+    }
+
+    private boolean isIndia(String location) {
+        return location.toLowerCase(Locale.ROOT).matches("(?s).*(india|bengaluru|bangalore|pune|mumbai|chennai|hyderabad|gurugram|gurgaon|noida|new delhi|kolkata|ahmedabad|kochi|jaipur|chandigarh).*");
     }
 
     private String htmlText(String html) {

@@ -60,6 +60,10 @@ Render's Free service can sleep following 15 minutes of inactivity. The first re
 | `ADMIN_PASSWORD` | Long unique password. An empty value disables admin access. |
 | `GREENHOUSE_BOARDS` | Comma-separated `board-token=Company Name` pairs |
 | `LEVER_BOARDS` | Comma-separated `site-slug=Company Name` pairs |
+| `SMARTRECRUITERS_BOARDS` | Comma-separated SmartRecruiters company IDs, such as `BoschGroup=Bosch` |
+| `ASHBY_BOARDS` | Comma-separated Ashby board names, such as `parspec=Parspec` |
+| `RECRUITEE_BOARDS` | Comma-separated Recruitee subdomains, such as `bunq=bunq` |
+| `INDIA_ONLY` | Optional. Set `true` to keep India and recognized Indian-city listings during sync. Defaults to `false`. |
 | `GROQ_API_KEY` | A key from the Groq Console, required for AI extraction |
 | `GROQ_MODEL` | Optional. Defaults to `openai/gpt-oss-20b`. |
 | `OLD_LISTING_DAYS` | Optional. Defaults to 30 days since first import or publication. |
@@ -70,7 +74,8 @@ See `backend/src/main/resources/application.properties` for all backend settings
 
 - Greenhouse uses the token from an employer's Greenhouse board URL. Lever uses the slug from `https://jobs.lever.co/<slug>`. Verify the companies you choose by opening their public endpoints before configuring them.
 - Enter multiple boards in the form `first-slug=First Company,second-slug=Second Company`. The values are the configured company boards. Lever EU boards can use `LEVER_API_URL=https://api.eu.lever.co/v0/postings` in place of the default US endpoint.
-- Sync imports or updates listings using the provider, board, and external ID. Listings removed from a successfully fetched employer board are marked closed and taken off the public site. Board failures are reported individually.
+- Sync imports or updates Greenhouse, Lever, SmartRecruiters, Ashby, and Recruitee listings using the provider, board, and external ID. These providers' published-board endpoints are read-only. Configure any board using its provider-specific environment variable above. Listings removed from a successfully fetched employer board are marked closed and taken off the public site. Board failures are reported individually.
+- Set `INDIA_ONLY=true` on Render to retain only listings that mention India or a supported Indian city in their location. This runs during board sync.
 - The dashboard can filter and select old listings. Old is a review flag based on age, a passed deadline, or a listing that has closed. Expired and closed listings are excluded from public results. Bulk removal deletes manual listings and retains only a suppressed record for imports so they stay off the site on future syncs.
 - Select **Add listing**, paste the text under **Fill with AI**, and review every populated field. **Publish listing** saves it separately. Use [Groq Console](https://console.groq.com/keys) to create a key. Free-tier rate limits apply.
 - The blog ships with three guides defined in `frontend/src/articles.js`.
