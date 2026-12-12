@@ -12,7 +12,7 @@ public record Listing(long id, String title, String company, String location, St
                boolean old) {
     public record Draft(String title, String company, String location, String type, String workplace,
                  String description, String applyUrl, String deadline) {
-        Draft validated() {
+        public Draft validated() {
             String checkedTitle = field(title, 240);
             String checkedCompany = field(company, 180);
             String checkedDescription = field(description, 100_000);
