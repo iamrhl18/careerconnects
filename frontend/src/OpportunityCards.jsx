@@ -31,25 +31,33 @@ export function OpportunityCard({ listing, index }) {
     return () => observer.disconnect();
   }, []);
 
-  return <article ref={card}
-    className={'op-card' + (internship ? ' op-card-intern' : '') + (entered ? ' op-card-enter' : '')}
-    style={{ '--op-delay': `${(index % 3) * 85}ms` }}>
-    <div className="op-card-banner">
-      <span className="op-avatar" aria-hidden="true">{initials}</span>
-      <span className="op-kind">{internship ? <GraduationCap size={15} /> : <BriefcaseBusiness size={14} />}{types[listing.type]}</span>
-    </div>
-    <div className="op-card-body">
-      <p className="op-company">{listing.company}</p>
-      <h3>{listing.title}</h3>
-      <p className="op-location"><MapPin size={15} aria-hidden="true" />{listing.location || 'Location unspecified'}</p>
-      <div className="op-card-bottom">
-        <span className="op-workplace">{arrangement}</span>
-        <Link className="op-details" aria-label={`View details for ${listing.title} at ${listing.company}`} to={`/${section}/${listing.id}`}>
-          View details <ArrowUpRight size={17} aria-hidden="true" />
-        </Link>
+  function moveHighlight(event) {
+    if (event.pointerType !== 'mouse') return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--op-pointer-x', (event.clientX - bounds.left) + 'px');
+    event.currentTarget.style.setProperty('--op-pointer-y', (event.clientY - bounds.top) + 'px');
+  }
+
+  return <div ref={card} className={'op-card-slot' + (entered ? ' op-card-enter' : '')}
+    style={{ '--op-delay': `${(index % 3) * 85}ms` }} onPointerMove={moveHighlight}>
+    <article className={'op-card' + (internship ? ' op-card-intern' : '')}>
+      <div className="op-card-banner">
+        <span className="op-avatar" aria-hidden="true">{initials}</span>
+        <span className="op-kind">{internship ? <GraduationCap size={15} /> : <BriefcaseBusiness size={14} />}{types[listing.type]}</span>
       </div>
-    </div>
-  </article>;
+      <div className="op-card-body">
+        <p className="op-company">{listing.company}</p>
+        <h3>{listing.title}</h3>
+        <p className="op-location"><MapPin size={15} aria-hidden="true" />{listing.location || 'Location unspecified'}</p>
+        <div className="op-card-bottom">
+          <span className="op-workplace">{arrangement}</span>
+          <Link className="op-details" aria-label={`View details for ${listing.title} at ${listing.company}`} to={`/${section}/${listing.id}`}>
+            View details <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </article>
+  </div>;
 }
 
 export function OpportunitySwitch({ jobs, internships, Results }) {
