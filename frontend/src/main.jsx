@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ExternalLink, GraduationCap, MapPin, Menu, Search, X } from 'lucide-react';
+import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ExternalLink, GraduationCap, MapPin, Search } from 'lucide-react';
 import { api, listingsPath, types, workplaces } from './api';
 import { articles } from './articles';
 import Admin from './Admin';
 import Pager from './Pager';
 import { AuthPage, ProfilePage } from './Account';
 import './style.css';
+import { CareerArtwork, CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
+import './career-design.css';
 
 function useData(path) {
   const [result, setResult] = useState(null);
@@ -22,28 +24,6 @@ function useData(path) {
     return () => controller.abort();
   }, [path, attempt]);
   return { ...(result?.path === path && result.attempt === attempt ? result : {}), retry: () => setAttempt(value => value + 1) };
-}
-
-function Brand() {
-  return <Link className="brand" to="/" aria-label="CareerConnect home">
-    <span className="brand-mark"><img src="/logo.webp" alt="" /></span>
-    <span>Career<span className="brand-connect">Connect</span></span>
-  </Link>;
-}
-
-function Header({ auth }) {
-  const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  useEffect(() => setOpen(false), [pathname]);
-  return <header className="header"><div className="shell header-inner">
-    <Brand />
-    <button type="button" className="icon-button mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
-    <nav className={open ? 'navigation expanded' : 'navigation'} aria-label="Main navigation">
-      <NavLink end to="/">Home</NavLink><NavLink to="/jobs">Jobs</NavLink><NavLink to="/internships">Internships</NavLink><NavLink to="/blogs">Blog</NavLink>
-      <NavLink to={auth ? '/profile' : '/login'}>{auth ? 'My profile' : 'Sign in'}</NavLink>
-      <NavLink className="admin-link" to="/admin">Admin <ArrowUpRight size={15} /></NavLink>
-    </nav>
-  </div></header>;
 }
 
 function PageIntro({ title, description, children }) {
@@ -68,20 +48,12 @@ function Hero() {
   return <section className="hero">
     <div className="hero-content">
       <p className="eyebrow"><span className="dot" /> A job board for your next move</p>
-      <h1>Find work<br />worth <em>doing.</em></h1>
+      <h1>Make your<br />next <em>move.</em></h1>
       <p className="hero-copy">Discover jobs and internships that fit where you are and where you want to go.</p>
       <SearchBar onSearch={q => navigate('/jobs?' + new URLSearchParams({ q }))} />
       <div className="quick-links"><span>Explore</span><Link to="/jobs?workplace=REMOTE">Remote jobs <ArrowUpRight size={13} /></Link><Link to="/internships">Internships <ArrowUpRight size={13} /></Link></div>
     </div>
-    <div className="hero-art" aria-hidden="true">
-      <div className="grid-art" />
-      <span className="art-cross cross-top">+</span><span className="art-cross cross-bottom">+</span>
-      <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
-      <div className="art-arrow"><ArrowUpRight strokeWidth={1.25} /></div>
-      <div className="art-card art-job"><span className="art-icon"><BriefcaseBusiness size={20} /></span><span><b>Find a job</b><small>Build what’s next</small></span></div>
-      <div className="art-card art-intern"><span className="art-icon"><GraduationCap size={22} /></span><span><b>Land an internship</b><small>Get your first experience</small></span></div>
-      <div className="art-caption"><span /> CAREERCONNECT</div>
-    </div>
+    <CareerArtwork />
   </section>;
 }
 
@@ -134,7 +106,8 @@ function ArticleCards() {
 }
 
 function Home() {
-  return <main className="shell">
+  useCareerReveals();
+  return <main className="shell cc-home">
     <Hero /><Pathways />
     <Latest type="JOB" title="Latest jobs" url="/jobs" />
     <Latest type="INTERNSHIP" title="Latest internships" url="/internships" />
@@ -248,14 +221,14 @@ function App() {
   }
   const { pathname, search } = useLocation();
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname, search]);
-  return <><Header auth={auth} /><Routes>
+  return <><CareerHeader accountPath={auth ? "/profile" : "/login"} accountLabel={auth ? "My profile" : "Sign in"} /><Routes>
     <Route path="/" element={<Home />} /><Route path="/jobs" element={<Browse type="JOB" />} /><Route path="/internships" element={<Browse type="INTERNSHIP" />} />
     <Route path="/jobs/:id" element={<Detail auth={auth} />} /><Route path="/internships/:id" element={<Detail auth={auth} />} />
     <Route path="/blogs" element={<Blog />} /><Route path="/blogs/:slug" element={<Article />} />
     <Route path="/login" element={<AuthPage mode="login" onLogin={login} />} /><Route path="/signup" element={<AuthPage mode="signup" onLogin={login} />} />
     <Route path="/profile" element={<ProfilePage auth={auth} onLogout={logout} onAccount={updateAccount} />} />
     <Route path="/admin/*" element={<Admin />} /><Route path="*" element={<Missing />} />
-  </Routes><footer><div className="shell footer-inner"><Brand /><p>Find your next move.</p><Link to="/jobs">Explore jobs <ArrowDownRight size={16} /></Link></div></footer></>;
+  </Routes><CareerFooter /></>;
 }
 
 createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);
