@@ -1,0 +1,76 @@
+# CareerConnect
+
+CareerConnect is a job portal with a React and Vite frontend, a single Spring Boot backend, and PostgreSQL. The included logo is the supplied CareerConnect artwork.
+
+## Run locally on Windows
+
+Install JDK 21, Maven 3.9+, Node.js 22.12+, and PostgreSQL, or use an existing Neon database. Run these commands from the extracted project in two PowerShell windows.
+
+For a local PostgreSQL instance, open pgAdmin's Query Tool on the default `postgres` database and run:
+
+```sql
+CREATE DATABASE careerconnect;
+```
+
+Flyway runs `backend/src/main/resources/db/migration/V1__listings.sql` on startup and creates the tables. For Neon, pick or create the database in the Neon console.
+
+Backend:
+
+```powershell
+cd backend
+$env:DATABASE_URL = "jdbc:postgresql://localhost:5432/careerconnect"
+$env:DATABASE_USERNAME = "postgres"
+$env:DATABASE_PASSWORD = "<your-postgres-password>"
+$env:ADMIN_USERNAME = "admin"
+$env:ADMIN_PASSWORD = "<choose-a-long-unique-password>"
+$env:FRONTEND_ORIGIN = "http://localhost:5173"
+mvn spring-boot:run
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173) and sign in at [http://localhost:5173/admin](http://localhost:5173/admin). Create a listing from the dashboard or configure employer boards and run a sync. The public job sections start empty until you publish or import listings. Local frontend and backend URLs default to port 5173 and 8080.
+
+## Deploy with Neon, Render, and Vercel
+
+1. Push this directory's contents to your own GitHub repository. Keep actual credentials in environment settings.
+2. Create a Neon project and copy the direct connection details from **Connect**. Choose an empty database, or the new project's default database. Convert the host and database name to `jdbc:postgresql://<neon-host>/<db-name>?sslmode=require`. Put the role and password in their separate environment variables. Flyway applies the schema during backend startup.
+3. Create a Render **Web Service** from the repository. Set **Root Directory** to `backend`, select **Docker** and the **Free** instance, and use the included Dockerfile. Set **Health Check Path** to `/api/health`. Add the backend environment variables below. Render provides `PORT` automatically.
+4. Import the repository into Vercel. Choose `frontend` as the **Root Directory**, Vite as the framework, `npm run build` as the build command, and `dist` as the output directory. Set `VITE_API_URL` to the Render HTTPS URL, with the base domain only, for example `https://careerconnect-api.onrender.com`. The included rewrite supports refreshing detail and admin URLs.
+5. Copy your final Vercel production origin, such as `https://careerconnect.vercel.app`, into Render's `FRONTEND_ORIGIN`. Use the exact origin and omit the trailing slash. Redeploy the backend after changing it. If you later switch to a custom frontend domain, update this value.
+6. Check the Render `/api/health` endpoint, visit the Vercel site, then use **Admin → Sync boards**. Publish a reviewed draft and check that it appears publicly.
+
+Render's Free service can sleep following 15 minutes of inactivity. The first request after idle may take around a minute to wake it. Provider free plans have usage limits.
+
+### Render environment variables
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `jdbc:postgresql://<neon-host>/<database>?sslmode=require` |
+| `DATABASE_USERNAME` | Neon database role |
+| `DATABASE_PASSWORD` | Neon database password |
+| `FRONTEND_ORIGIN` | Exact Vercel production URL, without a trailing slash |
+| `ADMIN_USERNAME` | Your admin username |
+| `ADMIN_PASSWORD` | Long unique password. An empty value disables admin access. |
+| `GREENHOUSE_BOARDS` | Comma-separated `board-token=Company Name` pairs |
+| `LEVER_BOARDS` | Comma-separated `site-slug=Company Name` pairs |
+| `GROQ_API_KEY` | A key from the Groq Console, required for AI extraction |
+| `GROQ_MODEL` | Optional. Defaults to `openai/gpt-oss-20b`. |
+| `OLD_LISTING_DAYS` | Optional. Defaults to 30 days since first import or publication. |
+
+See `backend/src/main/resources/application.properties` for all backend settings, including URL and timeout overrides. The Groq key and database credentials belong on Render. Vercel needs only the public API URL.
+
+## Employer boards and admin workflow
+
+- Greenhouse uses the token from an employer's Greenhouse board URL. Lever uses the slug from `https://jobs.lever.co/<slug>`. Verify the companies you choose by opening their public endpoints before configuring them.
+- Enter multiple boards in the form `first-slug=First Company,second-slug=Second Company`. The values are the configured company boards. Lever EU boards can use `LEVER_API_URL=https://api.eu.lever.co/v0/postings` in place of the default US endpoint.
+- Sync imports or updates listings using the provider, board, and external ID. Listings removed from a successfully fetched employer board are marked closed and taken off the public site. Board failures are reported individually.
+- The dashboard can filter and select old listings. Old is a review flag based on age, a passed deadline, or a listing that has closed. Expired and closed listings are excluded from public results. Bulk removal deletes manual listings and retains only a suppressed record for imports so they stay off the site on future syncs.
+- Select **Add listing**, paste the text under **Fill with AI**, and review every populated field. **Publish listing** saves it separately. Use [Groq Console](https://console.groq.com/keys) to create a key. Free-tier rate limits apply.
+- The blog ships with three guides defined in `frontend/src/articles.js`.
