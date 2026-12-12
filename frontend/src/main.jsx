@@ -8,6 +8,7 @@ import Admin from './Admin';
 import Pager from './Pager';
 import { AuthPage, ProfilePage } from './Account';
 import './style.css';
+import { OpportunityCard, OpportunitySwitch } from './OpportunityCards';
 import { CareerArtwork, CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
 import './career-design.css';
 
@@ -68,34 +69,17 @@ function Pathways() {
   )}</section>;
 }
 
-function ListingCard({ listing, index }) {
-  const internship = listing.type === 'INTERNSHIP';
-  const initials = listing.company.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
-  return <article className={'listing-card ' + (internship ? 'intern-card' : 'job-card')} style={{ '--delay': `${(index % 8) * 45}ms` }}>
-    <div className="card-top"><span className="company-icon">{initials}</span><span className="pill">{types[listing.type]}</span></div>
-    <p className="company">{listing.company}</p>
-    <h3>{listing.title}</h3>
-    <p className="location"><MapPin size={16} /> {listing.location || 'Location unspecified'}</p>
-    <div className="card-bottom">
-      <span>{workplaces[listing.workplace] === 'Unspecified' ? listing.source === 'MANUAL' ? 'CareerConnect' : listing.source === 'LEVER' ? 'Lever' : 'Greenhouse' : workplaces[listing.workplace]}</span>
-      <Link aria-label={`View details for ${listing.title} at ${listing.company}`} to={`/${internship ? 'internships' : 'jobs'}/${listing.id}`}>View details <ArrowUpRight size={16} /></Link>
-    </div>
-  </article>;
-}
-
 function ListingResults({ request, limit }) {
   if (request.error) return <div className="state" role="alert"><p>{request.error}</p><button className="button secondary" onClick={request.retry}>Try again</button></div>;
   if (!request.data) return <div className="state" role="status">Loading listings…</div>;
   if (!request.data.items.length) return <div className="state"><strong>No listings found</strong><p>Try another search or check back for new listings.</p></div>;
-  return <div className="listing-grid">{request.data.items.slice(0, limit).map((listing, index) => <ListingCard key={listing.id} listing={listing} index={index} />)}</div>;
+  return <div className="listing-grid">{request.data.items.slice(0, limit).map((listing, index) => <OpportunityCard key={listing.id} listing={listing} index={index} />)}</div>;
 }
 
-function Latest({ type, title, url }) {
-  const request = useData(listingsPath('/jobs', { type }));
-  return <section className="section">
-    <div className="section-heading"><h2>{title}</h2><Link to={url}>View all <ArrowRight size={17} /></Link></div>
-    <ListingResults request={request} limit={3} />
-  </section>;
+function HomeOpportunities() {
+  const jobs = useData(listingsPath('/jobs', { type: 'JOB' }));
+  const internships = useData(listingsPath('/jobs', { type: 'INTERNSHIP' }));
+  return <OpportunitySwitch jobs={jobs} internships={internships} Results={ListingResults} />;
 }
 
 function ArticleCards() {
@@ -109,8 +93,7 @@ function Home() {
   useCareerReveals();
   return <main className="shell cc-home">
     <Hero /><Pathways />
-    <Latest type="JOB" title="Latest jobs" url="/jobs" />
-    <Latest type="INTERNSHIP" title="Latest internships" url="/internships" />
+    <HomeOpportunities />
     <section className="section"><div className="section-heading"><h2>Career advice</h2><Link to="/blogs">Visit the blog <ArrowRight size={17} /></Link></div><ArticleCards /></section>
   </main>;
 }
