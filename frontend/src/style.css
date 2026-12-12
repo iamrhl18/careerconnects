@@ -144,6 +144,37 @@ dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .reading section p { margin-top: 8px; }
 .login { margin-inline: auto; max-width: 420px; display: grid; gap: 16px; padding: 28px; }
 .login h1 { font-size: 2.35rem; }
+.account-page { display: grid; place-items: start center; }
+.account-form { width: 100%; }
+.account-form > p { color: var(--dim); line-height: 1.5; }
+.account-switch { font-size: .88rem; }
+.account-switch a, .track-hint a { color: #087987; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.profile-heading { align-items: center; }
+.profile-identity { display: flex; align-items: center; gap: 15px; min-width: 0; }
+.profile-identity h1 { font-size: clamp(2.1rem, 4vw, 3.5rem); overflow-wrap: anywhere; }
+.profile-identity p:not(.eyebrow) { color: var(--dim); margin-top: 5px; }
+.profile-identity .eyebrow { margin: 0 0 6px; color: #087987; }
+.profile-avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); flex: 0 0 auto; }
+.avatar-initial { display: grid; place-items: center; background: var(--mint); font-size: 1.8rem; font-weight: 800; }
+.profile-layout { display: grid; grid-template-columns: minmax(270px, .8fr) minmax(0, 1.2fr); gap: 15px; align-items: start; }
+.profile-form { display: grid; gap: 13px; }
+.profile-form h2, .application-panel h2 { font-size: 1.5rem; }
+.profile-form fieldset { display: grid; gap: 12px; padding: 0; margin: 0; border: 0; }
+.profile-form textarea { width: 100%; border: 1px solid #cdcec0; border-radius: 8px; padding: 10px; color: var(--ink); background: white; }
+.application-panel .section-heading { margin-bottom: 10px; }
+.application-panel .section-heading p { color: var(--dim); margin-top: 5px; }
+.tracked-list { display: grid; gap: 10px; }
+.tracked-card { border: 1px solid var(--line); border-radius: 12px; padding: 13px; background: var(--surface); }
+.tracked-title, .tracked-actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tracked-title strong { line-height: 1.4; }
+.tracked-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tracked-title small { display: block; color: var(--dim); margin-top: 4px; }
+.tracked-actions { align-items: end; margin-top: 11px; }
+.tracked-actions label { flex: 1; max-width: 220px; }
+.tracked-actions select { padding: 7px; }
+.track-actions { display: grid; gap: 8px; margin-top: 10px; }
+.track-actions .notice, .track-actions .error { margin: 0; }
+.track-hint { margin-top: 10px; color: var(--dim); line-height: 1.5; font-size: .88rem; }
 label { display: grid; gap: 6px; align-content: start; font-size: .86rem; font-weight: 700; }
 label input:not([type=checkbox]), textarea, select, .filters > input { width: 100%; min-width: 0; border: 1px solid #cdcec0; border-radius: 8px; padding: 10px; color: var(--ink); background: white; }
 textarea { resize: vertical; }
@@ -201,6 +232,7 @@ th { white-space: nowrap; color: var(--dim); }
   .orbit-two { max-width: 240px; }
   .orbit-three { max-width: 375px; }
   .pathways, .listing-grid, .article-grid, .detail-layout, .form-layout { grid-template-columns: 1fr; }
+  .profile-layout { grid-template-columns: 1fr; }
   .pathways, .listing-grid, .article-grid { gap: 9px; }
   .pathway { min-height: 65px; }
   .section { margin-top: 32px; }
@@ -218,6 +250,8 @@ th { white-space: nowrap; color: var(--dim); }
   .art-card { font-size: .72rem; padding: 5px 7px; }
   .art-card small { font-size: .59rem; }
   .toolbar, .admin-heading { flex-wrap: wrap; }
+  .profile-heading { align-items: flex-start; }
+  .tracked-title, .tracked-actions { flex-wrap: wrap; }
   .listing-form fieldset { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

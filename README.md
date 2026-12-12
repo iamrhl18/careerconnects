@@ -23,6 +23,7 @@ $env:DATABASE_USERNAME = "postgres"
 $env:DATABASE_PASSWORD = "<your-postgres-password>"
 $env:ADMIN_USERNAME = "admin"
 $env:ADMIN_PASSWORD = "<choose-a-long-unique-password>"
+$env:AUTH_SECRET = "<random-secret-at-least-32-characters>"
 $env:FRONTEND_ORIGIN = "http://localhost:5173"
 mvn spring-boot:run
 ```
@@ -35,7 +36,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) and sign in at [http://localhost:5173/admin](http://localhost:5173/admin). Create a listing from the dashboard or configure employer boards and run a sync. The public job sections start empty until you publish or import listings. Local frontend and backend URLs default to port 5173 and 8080.
+Open [http://localhost:5173](http://localhost:5173). Public users can create an account at `/signup`, sign in at `/login`, and manage their profile and saved/applied listing tracker at `/profile`. Admin sign-in is at `/admin`. Create listings from the admin dashboard or configure employer boards and run a sync. The public job sections start empty until you publish or import listings. Local frontend and backend URLs default to port 5173 and 8080.
 
 ## Deploy with Neon, Render, and Vercel
 
@@ -58,6 +59,8 @@ Render's Free service can sleep following 15 minutes of inactivity. The first re
 | `FRONTEND_ORIGIN` | Exact Vercel production URL, without a trailing slash |
 | `ADMIN_USERNAME` | Your admin username |
 | `ADMIN_PASSWORD` | Long unique password. An empty value disables admin access. |
+| `AUTH_SECRET` | Required random secret with at least 32 characters; used to sign user login tokens. Generate a value in Render and never commit it. |
+| `AUTH_TOKEN_HOURS` | Optional user token lifetime; defaults to 24 hours. |
 | `GREENHOUSE_BOARDS` | Comma-separated `board-token=Company Name` pairs |
 | `LEVER_BOARDS` | Comma-separated `site-slug=Company Name` pairs |
 | `SMARTRECRUITERS_BOARDS` | Comma-separated SmartRecruiters company IDs, such as `BoschGroup=Bosch` |
@@ -78,4 +81,6 @@ See `backend/src/main/resources/application.properties` for all backend settings
 - Set `INDIA_ONLY=true` on Render to retain only listings that mention India or a supported Indian city in their location. This runs during board sync.
 - The dashboard can filter and select old listings. Old is a review flag based on age, a passed deadline, or a listing that has closed. Expired and closed listings are excluded from public results. Bulk removal deletes manual listings and retains only a suppressed record for imports so they stay off the site on future syncs.
 - Select **Add listing**, paste the text under **Fill with AI**, and review every populated field. **Publish listing** saves it separately. Use [Groq Console](https://console.groq.com/keys) to create a key. Free-tier rate limits apply.
+- Signup/login and the profile/application tracker use the existing Spring Boot service and PostgreSQL database. A user can add a profile photo by providing an HTTPS photo URL; file uploads and email verification are not included yet. On the listing page, a signed-in user can save a role or mark it as applied. Later application status updates are user-entered because external employer application systems do not report their status back to CareerConnect.
+- User tokens are held in the browser session storage and expire after the configured lifetime. The user can sign out from `/profile`.
 - The blog ships with three guides defined in `frontend/src/articles.js`.

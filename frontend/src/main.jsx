@@ -6,6 +6,7 @@ import { api, listingsPath, types, workplaces } from './api';
 import { articles } from './articles';
 import Admin from './Admin';
 import Pager from './Pager';
+import { AuthPage, ProfilePage } from './Account';
 import './style.css';
 
 function useData(path) {
@@ -30,7 +31,7 @@ function Brand() {
   </Link>;
 }
 
-function Header() {
+function Header({ auth }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
@@ -39,6 +40,7 @@ function Header() {
     <button type="button" className="icon-button mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
     <nav className={open ? 'navigation expanded' : 'navigation'} aria-label="Main navigation">
       <NavLink end to="/">Home</NavLink><NavLink to="/jobs">Jobs</NavLink><NavLink to="/internships">Internships</NavLink><NavLink to="/blogs">Blog</NavLink>
+      <NavLink to={auth ? '/profile' : '/login'}>{auth ? 'My profile' : 'Sign in'}</NavLink>
       <NavLink className="admin-link" to="/admin">Admin <ArrowUpRight size={15} /></NavLink>
     </nav>
   </div></header>;
@@ -159,12 +161,23 @@ function Browse({ type }) {
   </main>;
 }
 
-function Detail() {
+function Detail({ auth }) {
   const { id } = useParams();
   const { pathname } = useLocation();
   const back = pathname.startsWith('/internships') ? '/internships' : '/jobs';
   const request = useData('/jobs/' + encodeURIComponent(id));
   const listing = request.data;
+  const [tracking, setTracking] = useState('');
+  const [trackingError, setTrackingError] = useState('');
+  async function track(status) {
+    setTracking(status); setTrackingError('');
+    try {
+      const bearer = 'Bearer ' + auth.token;
+      await api(`/me/applications/${id}`, { auth: bearer, body: {} });
+      if (status === 'APPLIED') await api(`/me/applications/${id}/status`, { auth: bearer, body: { status } });
+      setTracking(status === 'APPLIED' ? 'Applied' : 'Saved to your tracker');
+    } catch (failure) { setTrackingError(failure.message); }
+  }
   return <main className="shell standalone">
     <Link className="back" to={back}><ArrowLeft size={17} /> {back === '/jobs' ? 'Back to jobs' : 'Back to internships'}</Link>
     {request.error ? <div className="state" role="alert">{request.error} <button className="button secondary" onClick={request.retry}>Try again</button></div> :
@@ -181,6 +194,12 @@ function Detail() {
             <dt>Source</dt><dd>{({ LEVER: 'Lever', GREENHOUSE: 'Greenhouse', MANUAL: 'CareerConnect' })[listing.source]}</dd>
           </dl>
           {listing.applyUrl && <a className="button primary" href={listing.applyUrl} target="_blank" rel="noopener noreferrer">Apply on employer site <ExternalLink size={17} /></a>}
+          {auth ? <div className="track-actions">
+            <button className="button secondary" onClick={() => track('SAVED')}>Save to my tracker</button>
+            <button className="button secondary" onClick={() => track('APPLIED')}>Mark as applied</button>
+            {tracking && <p className="notice" role="status">{tracking}</p>}
+            {trackingError && <p className="error" role="alert">{trackingError}</p>}
+          </div> : <p className="track-hint"><Link to="/login">Sign in</Link> to save this listing and track your application.</p>}
         </aside>
       </div>}
   </main>;
@@ -208,12 +227,33 @@ function Missing() {
 }
 
 function App() {
+  const [auth, setAuth] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('careerconnect.account') || 'null'); }
+    catch { return null; }
+  });
+  function login(result) {
+    const next = { token: result.token, account: result.account };
+    sessionStorage.setItem('careerconnect.account', JSON.stringify(next));
+    setAuth(next);
+  }
+  function logout() {
+    sessionStorage.removeItem('careerconnect.account');
+    setAuth(null);
+  }
+  function updateAccount(account) {
+    if (!auth) return;
+    const next = { ...auth, account };
+    sessionStorage.setItem('careerconnect.account', JSON.stringify(next));
+    setAuth(next);
+  }
   const { pathname, search } = useLocation();
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname, search]);
-  return <><Header /><Routes>
+  return <><Header auth={auth} /><Routes>
     <Route path="/" element={<Home />} /><Route path="/jobs" element={<Browse type="JOB" />} /><Route path="/internships" element={<Browse type="INTERNSHIP" />} />
-    <Route path="/jobs/:id" element={<Detail />} /><Route path="/internships/:id" element={<Detail />} />
+    <Route path="/jobs/:id" element={<Detail auth={auth} />} /><Route path="/internships/:id" element={<Detail auth={auth} />} />
     <Route path="/blogs" element={<Blog />} /><Route path="/blogs/:slug" element={<Article />} />
+    <Route path="/login" element={<AuthPage mode="login" onLogin={login} />} /><Route path="/signup" element={<AuthPage mode="signup" onLogin={login} />} />
+    <Route path="/profile" element={<ProfilePage auth={auth} onLogout={logout} onAccount={updateAccount} />} />
     <Route path="/admin/*" element={<Admin />} /><Route path="*" element={<Missing />} />
   </Routes><footer><div className="shell footer-inner"><Brand /><p>Find your next move.</p><Link to="/jobs">Explore jobs <ArrowDownRight size={16} /></Link></div></footer></>;
 }
