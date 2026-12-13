@@ -99,7 +99,7 @@ h3 { font-weight: 800; letter-spacing: -.035em; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
 .section-heading a, .read, .back { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: .89rem; }
 .section-heading a:hover, .back:hover { text-decoration: underline; text-underline-offset: 4px; }
-.listing-card, .article-card, .panel, .detail-main, .detail-aside, .reading { padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); min-width: 0; }
+.listing-card, .article-card, .panel, .detail-main, .reading { padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); min-width: 0; }
 .listing-card { display: flex; flex-direction: column; gap: 9px; animation: rise .42s ease-out var(--delay) both; transition: box-shadow .22s, border-color .22s, translate .22s, rotate .22s; }
 .job-card { --card-accent: #e7f1dc; --card-border: #91a379; }
 .intern-card { --card-accent: #ece4fb; --card-border: #aa8ccb; }
@@ -131,10 +131,20 @@ footer { margin-top: 59px; border-top: 1px solid var(--line); }
 .browse-results { margin-top: 22px; }
 .pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 19px; color: var(--dim); font-size: .86rem; }
 .back { margin-bottom: 20px; }
-.detail-layout { display: grid; grid-template-columns: 2fr 1fr; align-items: start; gap: 15px; }
-.detail-main h1 { font-size: clamp(2.15rem, 5vw, 4rem); overflow-wrap: anywhere; }
+.detail-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,28%); gap:20px; align-items:center }
+.detail-main { padding:clamp(18px,3vw,36px) }
+.detail-main .intro { margin-bottom:16px; overflow-wrap:anywhere }
+.detail-main .intro p { margin-top:8px; font-size:1.1rem }
+.detail-main h2 { font-size:1.55rem; letter-spacing:-.035em }
+.detail-aside > .button { width:100% }
+.role-facts { display:flex; flex-wrap:wrap; gap:12px 26px; margin:0 }
+.role-facts dt { margin:0 }
+.role-facts > div { min-width:0 }
+.detail-main h1 { font-size: clamp(1.65rem, 3vw, 2.6rem); letter-spacing:-.045em; line-height:1.13; overflow-wrap:anywhere; }
 .description, .reading section p { line-height: 1.72; color: var(--dim); overflow-wrap: anywhere; }
-.description { white-space: pre-wrap; margin-top: 10px; }
+.description { max-width:88ch; margin-top:12px; line-height:1.6 }
+.description p + p { margin-top:.48em }
+.description h3 { margin:1.15em 0 .35em; color:var(--ink); font-size:1.08rem; letter-spacing:-.015em }
 .detail-aside h2, .dashboard h2, .form-layout h2, .reading section h2 { font-size: 1.45rem; }
 dt { color: var(--dim); font-size: .83rem; margin-top: 12px; }
 dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }

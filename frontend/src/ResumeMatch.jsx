@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { compareSkills, detectSkills } from './resumeMatch.mjs';
 
 async function extract(file) {
@@ -64,26 +64,28 @@ export default function ResumeMatch({ listing }) {
     <summary>Resume match score</summary>
     {!required.length ? <p>No recognized skills in this listing. Review the description directly.</p> : <>
       <p>Compare your resume with {required.length} skill keywords in this listing. Your resume stays in this tab.</p>
-      <form onSubmit={e => { e.preventDefault(); setResult(compareSkills(required, text)); }}>
-        <label>PDF · up to 5 MB and 10 pages<input disabled={busy} type="file" accept=".pdf,application/pdf" onChange={read}/></label>
-        <button type="button" className="button secondary" disabled={busy} onClick={() => {
-          try { change(savedText()); }
-          catch { setError('No saved Resume Builder draft found in this browser.'); }
-        }}>Use saved resume draft</button>
-        <label>Paste or review resume text<textarea rows={5} value={text} disabled={busy} autoComplete="off"
-          spellCheck={false} onChange={e => change(e.target.value)}/></label>
-        <div role="status">{busy ? 'Reading PDF…' : error}</div>
-        <button className="button primary" disabled={!text.trim() || busy}>Check match</button>
-        {text && <button type="button" className="button secondary" onClick={() => change('')}>Clear resume text</button>}
-      </form>
-      {result && <div role="status">
-        <h3>{result.score}% keyword match</h3>
-        <progress value={result.matched.length} max={required.length}/>
-        <p>{result.matched.length} of {required.length} recognized skills found</p>
-        <strong>Matched</strong><p>{result.matched.join(', ') || 'None found'}</p>
-        <strong>Missing from text</strong><p>{result.missing.join(', ') || 'None'}</p>
-        <small>Each detected skill counts once, including optional skills. This score cannot predict hiring outcomes. Only add skills you can demonstrate.</small>
-      </div>}
+      <div className="match-workspace">
+        <form onSubmit={e => { e.preventDefault(); setResult(compareSkills(required, text)); }}>
+          <label>PDF · up to 5 MB and 10 pages<input disabled={busy} type="file" accept=".pdf,application/pdf" onChange={read}/></label>
+          <button type="button" className="button secondary" disabled={busy} onClick={() => {
+            try { change(savedText()); }
+            catch { setError('No saved Resume Builder draft found in this browser.'); }
+          }}>Use saved resume draft</button>
+          <label>Paste or review resume text<textarea rows={5} value={text} disabled={busy} autoComplete="off"
+            spellCheck={false} onChange={e => change(e.target.value)}/></label>
+          <div role="status">{busy ? 'Reading PDF…' : error}</div>
+          <button className="button primary" disabled={!text.trim() || busy}>Check match</button>
+          {text && <button type="button" className="button secondary" onClick={() => change('')}>Clear resume text</button>}
+        </form>
+        {result && <div role="status">
+          <h3>{result.score}% keyword match</h3>
+          <progress value={result.matched.length} max={required.length}/>
+          <p>{result.matched.length} of {required.length} recognized skills found</p>
+          <strong>Matched</strong><p>{result.matched.join(', ') || 'None found'}</p>
+          <strong>Missing from text</strong><p>{result.missing.join(', ') || 'None'}</p>
+          <small>Each detected skill counts once, including optional skills. This score cannot predict hiring outcomes. Only add skills you can demonstrate.</small>
+        </div>}
+      </div>
     </>}
   </details>;
 }

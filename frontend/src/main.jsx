@@ -132,6 +132,14 @@ function Browse({ type }) {
   </main>;
 }
 
+function RoleDescription({ text }) {
+  const lines = text.split(/\r\n?|\n/).map(line => line.replace(/[\u200b\ufeff]/g, '').trim()).filter(Boolean);
+  const heading = /^(?:about (?:us|the (?:company|team|role|position))|(?:key |your )?(?:duties (?:&|and) )?responsibilities|(?:minimum |basic |preferred |required |desired )?(?:qualifications|skills|requirements|experience)|what (?:you.ll do|we offer|you bring|we.re looking for)|benefits|job description|\u4ed5\u4e8b\u5185\u5bb9|\u5fdc\u52df\u8cc7\u683c|\u696d\u52d9\u5185\u5bb9)[:\uff1a]?$/i;
+  return <div className="description">{lines.map((line, i) =>
+    heading.test(line) ? <h3 key={i}>{line}</h3> : <p key={i}>{line}</p>
+  )}</div>;
+}
+
 function Detail({ auth }) {
   const { id } = useParams();
   const { pathname } = useLocation();
@@ -154,30 +162,36 @@ function Detail({ auth }) {
     <Link className="back" to={back}><ArrowLeft size={17} /> {back === '/jobs' ? 'Back to jobs' : 'Back to internships'}</Link>
     {request.error ? <div className="state" role="alert">{request.error} <button className="button secondary" onClick={request.retry}>Try again</button></div> :
       !listing ? <div className="state" role="status">Loading listing…</div> :
-      <div className="detail-layout">
-        <article className="detail-main">
-          <PageIntro title={listing.title} description={listing.company}><span className="pill">{types[listing.type]}</span></PageIntro>
-          <h2>About the role</h2><div className="description">{listing.description}</div>
-        </article>
-        <aside className="detail-aside">
-          <h2>Listing details</h2>
-          <dl><dt>Location</dt><dd>{listing.location || 'Unspecified'}</dd><dt>Work arrangement</dt><dd>{workplaces[listing.workplace]}</dd>
-            {listing.deadline && <><dt>Apply by</dt><dd>{new Date(listing.deadline + 'T00:00:00').toLocaleDateString()}</dd></>}
-            <dt>Source</dt><dd>{({ LEVER: 'Lever', GREENHOUSE: 'Greenhouse', MANUAL: 'CareerConnect' })[listing.source]}</dd>
-          </dl>
-          {listing.applyUrl && <a className="button primary" href={listing.applyUrl} target="_blank" rel="noopener noreferrer">Apply on employer site <ExternalLink size={17} /></a>}
-          {auth ? <div className="track-actions">
-            <button className="button secondary" onClick={() => track('SAVED')}>Save to my tracker</button>
-            <button className="button secondary" onClick={() => track('APPLIED')}>Mark as applied</button>
-            {tracking && <p className="notice" role="status">{tracking}</p>}
-            {trackingError && <p className="error" role="alert">{trackingError}</p>}
-          </div> : <p className="track-hint"><Link to="/login">Sign in</Link> to save this listing and track your application.</p>}
+      <article className="detail-main">
+        <div className="detail-layout">
+          <div>
+            <PageIntro title={listing.title} description={listing.company}><span className="pill">{types[listing.type]}</span></PageIntro>
+            <dl className="role-facts">
+              <div><dt>Location</dt><dd>{listing.location || 'Unspecified'}</dd></div>
+              <div><dt>Work arrangement</dt><dd>{workplaces[listing.workplace]}</dd></div>
+              {listing.deadline && <div><dt>Apply by</dt><dd>{new Date(listing.deadline + 'T00:00:00').toLocaleDateString()}</dd></div>}
+              <div><dt>Source</dt><dd>{({ LEVER: 'Lever', GREENHOUSE: 'Greenhouse', MANUAL: 'CareerConnect', SMARTRECRUITERS: 'SmartRecruiters', ASHBY: 'Ashby', RECRUITEE: 'Recruitee' })[listing.source] || listing.source}</dd></div>
+            </dl>
+          </div>
+          <aside className="detail-aside">
+            {listing.applyUrl && <a className="button primary" href={listing.applyUrl} target="_blank" rel="noopener noreferrer">Apply on employer site <ExternalLink size={17} /></a>}
+            {auth ? <div className="track-actions">
+              <button className="button secondary" onClick={() => track('SAVED')}>Save to my tracker</button>
+              <button className="button secondary" onClick={() => track('APPLIED')}>Mark as applied</button>
+              {tracking && <p className="notice" role="status">{tracking}</p>}
+              {trackingError && <p className="error" role="alert">{trackingError}</p>}
+            </div> : <p className="track-hint"><Link to="/login">Sign in</Link> to save this listing and track your application.</p>}
+          </aside>
+        </div>
+        <ListingTools key={listing.id} listing={listing}/>
+        <div className="role-checks">
           <ResumeMatch key={listing.id + '-match'} listing={listing}/>
           {matches.data?.criteria && <Eligibility key={'check-' + id} listing={listing} criteria={matches.data.criteria}/>}
           {matches.error && <button className="button secondary" onClick={matches.retry}>Retry eligibility and similar roles</button>}
-          <ListingTools key={listing.id} listing={listing}/>
-        </aside>
-      </div>}
+        </div>
+        <h2>About the role</h2>
+        <RoleDescription text={listing.description || ''}/>
+      </article>}
     {listing && !!matches.data?.similar?.length && <section className="section">
       <div className="section-heading"><h2>Similar {listing.type === 'JOB' ? 'jobs' : 'internships'}</h2></div>
       <ListingResults request={{ data: { items: matches.data.similar } }}/>
