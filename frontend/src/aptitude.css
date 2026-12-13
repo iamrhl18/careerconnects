@@ -1,0 +1,30 @@
+﻿.apt { margin:26px 0; overflow-wrap:anywhere }
+.apt p { margin:10px 0 18px }
+.apt button { white-space:normal }
+.apt input { accent-color:var(--action) }
+.apt-cards,.apt-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.apt-body { grid-template-columns:minmax(0,2fr) minmax(280px,1fr); align-items:start }
+.apt article { padding:clamp(16px,2vw,28px); background:var(--surface); border:1px solid var(--line); border-radius:18px }
+.apt-cards article { display:grid; gap:8px }
+.apt-cards h3 { font-size:1.3rem }
+.apt-cards p { margin:0 0 8px }
+.apt-cards button { justify-self:start; margin-top:10px }
+.apt-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between; margin:20px 0 }
+.apt article .apt-row { margin-bottom:0 }
+.apt [role=timer] { display:flex; align-items:center; gap:8px; font-variant-numeric:tabular-nums; background:var(--mint); color:var(--accent); padding:10px 16px; border-radius:20px }
+.apt [role=timer].apt-low,.apt-jump .answered { background:var(--action); color:var(--action-text) }
+.apt fieldset { border:0; padding:0; margin:12px 0 0; min-width:0 }
+.apt legend { font-size:1.2rem; font-weight:700; line-height:1.45; padding:0 0 12px }
+.apt fieldset label,.apt-jump button { display:flex; align-items:center; gap:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:10px; cursor:pointer }
+.apt fieldset label { padding:14px; margin-top:8px }
+.apt fieldset label:has(:checked),.apt button[aria-pressed=true] { border-color:var(--accent); background:var(--mint); color:var(--accent) }
+.apt-jump { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:18px 0 }
+.apt-jump button { min-height:42px; gap:2px; padding:0; justify-content:center; font-weight:bold }
+.apt-jump button[aria-current] { outline:2px solid var(--accent); outline-offset:2px }
+.apt details.prep-question { display:block }
+.apt details summary span::after { content:'+' }
+.apt details[open] summary span::after { content:'−' }
+@media(max-width:800px){
+  .apt-cards,.apt-body { grid-template-columns:minmax(0,1fr) }
+  .apt-body .button { flex:auto }
+}
