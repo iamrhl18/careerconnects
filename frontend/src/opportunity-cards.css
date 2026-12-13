@@ -1,9 +1,6 @@
 .op-section {
   --op-switch-color: #A30D35;
-  padding: clamp(14px, 2.8vw, 32px);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--surface);
+  min-width:0;
 }
 .op-section-intern { --op-switch-color: #763651; }
 .op-section-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
@@ -66,7 +63,7 @@
   min-width: 0;
   border: 1px solid var(--op-edge);
   border-radius: 22px;
-  background: radial-gradient(ellipse at 100% 0, var(--op-gloss), transparent 65%), var(--surface);
+  background: radial-gradient(ellipse at 100% 0, var(--op-gloss), transparent 44%), var(--surface);
   box-shadow: inset 0 1px 0 #ffffffa0, 0 5px 12px #38152718;
   transition: transform .3s cubic-bezier(.2,.75,.3,1), box-shadow .3s ease;
 }
@@ -103,15 +100,13 @@
   transition: opacity .28s ease;
 }
 :root[data-theme="dark"] .op-card::before { opacity: 0; background-image: radial-gradient(circle 170px at var(--op-pointer-x, 75%) var(--op-pointer-y, 10%), #ffa2ba28, transparent 100%); }
-.op-card-slot:focus-within .op-card { transform: translateY(-9px); box-shadow: 0 18px 36px var(--op-shadow); }
+.op-card-slot:focus-within .op-card { transform: translateY(-3px); box-shadow: 0 18px 36px var(--op-shadow); }
 @media (hover: hover) and (pointer: fine) {
   .op-card-slot:hover { z-index: 1; }
-  .op-card-slot:hover .op-card { transform: translateY(-9px) scale(1.035); box-shadow: 0 19px 37px var(--op-shadow); }
+  .op-card-slot:hover .op-card { transform: perspective(850px) rotateY(var(--tilt,0deg)) translateY(-5px); box-shadow: 0 19px 37px var(--op-shadow); }
   .op-card-slot:hover .op-card::before { opacity: 1; }
-  .listing-grid:has(> .op-card-slot:hover) > .op-card-slot:not(:hover, :focus-within) {
-    filter: blur(2px);
-    opacity: .78;
-  }
+  .op-card-slot:hover .op-avatar { transform:scale(1.07) }
+  .op-card-slot:hover .op-card { border-color:var(--accent) }
 }
 .op-card-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 19px 18px 0; }
 .op-avatar {
@@ -151,4 +146,20 @@
   }
   .op-card-slot, .op-card-enter { animation: none; transition: none; }
   .op-card, .op-card::before, .op-switch-slider, .op-details svg { transition: none; }
+}
+.op-save { order:3; display:grid; place-items:center; height:36px; min-width:36px; border-radius:50%; background:var(--surface); color:var(--op-ink); border:1px solid var(--op-edge) }
+.op-save:hover { background:var(--op-tint) }
+.op-save svg { animation:op-save-in .35s ease }
+.op-avatar { margin-right:auto; transition:transform .3s }
+.op-tags { flex-wrap:wrap; gap:6px; margin-bottom:10px }
+.op-tags > span { font-size:.75rem; border-radius:8px; padding:5px 8px; background:var(--paper); color:var(--dim) }
+.op-tags > .op-workplace { color:var(--op-ink); background:var(--op-tint) }
+.op-card-bottom small { color:var(--dim); font-size:.76rem }
+.op-card-body h3 { font-size:1.28rem; letter-spacing:-.03em }
+.op-card-slot .op-card { transition:border-color .3s, transform .3s, box-shadow .3s }
+@keyframes op-save-in { 50% { transform:scale(1.25) } }
+@media(prefers-reduced-motion:reduce) {
+  .op-card-slot .op-card,.op-card-slot .op-avatar { transition:none }
+  .op-save svg { animation:none }
+  .op-card-slot:hover .op-avatar { transform:none }
 }

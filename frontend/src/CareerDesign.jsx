@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ArrowUpRight, BriefcaseBusiness, Github, GraduationCap, Linkedin, MapPin, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { ArrowUpRight, Github, Linkedin, Menu, Moon, Sun, X } from 'lucide-react';
 
 const sections = [['/', 'Home'], ['/jobs', 'Jobs'], ['/internships', 'Internships'], ['/resume-builder', 'Resume Builder'], ['/prepare', 'Prepare'], ['/blogs', 'Blog'], ['/employers', 'For employers']];
 const preference = 'careerconnect-theme';
@@ -28,6 +28,20 @@ export function CareerHeader({ accountPath = '/admin', accountLabel = 'Admin' })
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
+  const nav = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const menu = nav.current;
+    function align() {
+      const active = menu.querySelector('a.active');
+      menu.style.setProperty('--slide', (active?.offsetLeft || 0) + 'px');
+      menu.style.setProperty('--width', (active?.offsetWidth || 0) + 'px');
+    }
+    const observer = new ResizeObserver(align);
+    observer.observe(menu);
+    align();
+    return () => observer.disconnect();
+  }, [location.pathname, open]);
+
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem(preference, next);
@@ -42,8 +56,9 @@ export function CareerHeader({ accountPath = '/admin', accountLabel = 'Admin' })
   }}>
     <div className="shell cc-header-inner">
       <Brand />
-      <nav className={'cc-nav' + (open ? ' is-open' : '')} id="cc-navigation" aria-label="Main navigation">
-        {sections.map(([path, label]) => <NavLink key={path} to={path} end={path === '/'}>{label}</NavLink>)}
+      <nav ref={nav} className={'cc-nav' + (open ? ' is-open' : '')} id="cc-navigation" aria-label="Main navigation">
+        <span aria-hidden="true" className="nav-slide"/>
+        {sections.map(([path, label]) => <NavLink key={path} to={path} onClick={() => setMenuPath(null)} end={path === '/'}>{label}</NavLink>)}
         <NavLink className="cc-mobile-account" to={accountPath}>{accountLabel}</NavLink>
       </nav>
       <div className="cc-header-actions">
@@ -57,21 +72,6 @@ export function CareerHeader({ accountPath = '/admin', accountLabel = 'Admin' })
       </div>
     </div>
   </header>;
-}
-
-export function CareerArtwork() {
-  return <div className="cc-art" aria-hidden="true">
-    <div className="cc-grid" />
-    <div className="cc-orbit cc-orbit-outer" /><div className="cc-orbit cc-orbit-inner" />
-    <div className="cc-console">
-      <div className="cc-console-header"><i /><i /><i /><span>CareerConnect</span></div>
-      <div className="cc-console-search"><Search size={16} /> Search opportunities</div>
-      <div className="cc-console-row"><BriefcaseBusiness size={21} /><span><strong>Browse jobs</strong><small><MapPin size={11} /> Search by location</small></span><ArrowUpRight size={17} /></div>
-      <div className="cc-console-row"><GraduationCap size={22} /><span><strong>Explore internships</strong><small>Get your first experience</small></span><ArrowUpRight size={17} /></div>
-    </div>
-    <div className="cc-float cc-float-top"><BriefcaseBusiness size={17} /> Jobs</div>
-    <div className="cc-float cc-float-bottom"><GraduationCap size={19} /> Internships</div>
-  </div>;
 }
 
 export function CareerFooter() {

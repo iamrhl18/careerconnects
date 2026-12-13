@@ -36,9 +36,14 @@ class PortalApi {
     @GetMapping("/jobs")
     ListingStore.Page jobs(@RequestParam(defaultValue = "") String type, @RequestParam(defaultValue = "") String q,
                            @RequestParam(defaultValue = "") String workplace, @RequestParam(defaultValue = "0") int page,
-                           @RequestParam(defaultValue = "") String batch, @RequestParam(defaultValue = "false") boolean fresher) {
-        return listings.page(type, q.strip(), workplace, page, false, false, batch, fresher);
+                           @RequestParam(defaultValue = "") String batch, @RequestParam(defaultValue = "false") boolean fresher,
+                           @RequestParam(defaultValue = "") String category, @RequestParam(defaultValue = "") String city,
+                           @RequestParam(defaultValue = "") String company) {
+        return listings.page(type, q.strip(), workplace, page, false, false, batch, fresher, category, city.strip(), company);
     }
+
+    @GetMapping("/jobs/discovery")
+    Map<String,Object> discovery() { return listings.discovery(); }
 
     @GetMapping("/jobs/{id}")
     Listing job(@PathVariable long id) {

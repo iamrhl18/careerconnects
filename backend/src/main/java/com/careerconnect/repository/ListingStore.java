@@ -58,16 +58,45 @@ public class ListingStore {
         return new Criteria(matches, !excluded && FRESHER.matcher(text).find(), excluded);
     }
 
+    // Match job titles only. A role can belong to several categories.
+    private static final Map<String,String> CATEGORIES = Map.of(
+        "software", "software|developer|front[ -]?end|back[ -]?end|full[ -]?stack|programmer|web engineer|mobile engineer|quality assurance|test engineer",
+        "data", "data|analytics|business intelligence|\\ybi analyst\\y",
+        "ai", "\\y(ai|ml|llm|nlp)\\y|machine learning|artificial intelligence|deep learning|computer vision|genai",
+        "design", "\\y(ui|ux)\\y|designer|user experience|user interface",
+        "cloud", "cloud|devops|site reliability|\\ysre\\y|infrastructure|platform engineer",
+        "marketing", "marketing|social media|content writer|copywriter|\\yseo\\y|brand manager",
+        "finance", "financ|accountant|accounting|audit|taxation|treasury|banking",
+        "security", "security|cyber|infosec|\\ysoc analyst\\y"
+    );
+
+    public Map<String,Object> discovery() {
+        var fields = new StringBuilder();
+        CATEGORIES.forEach((name, regex) -> fields.append("count(*) filter (where title ~* :").append(name)
+            .append(") as ").append(name).append(", "));
+        var counts = jdbc.sql("select " + fields + "count(*) as total from cc_listing where type='JOB' and " + OPEN);
+        CATEGORIES.forEach(counts::param);
+        var companies = jdbc.sql("select company, count(*) as openings from cc_listing where type='JOB' and "
+            + OPEN + " group by company order by openings desc,company limit 16").query().listOfRows();
+        return Map.of("counts", counts.query().singleRow(), "companies", companies);
+    }
+
     public Page page(String type, String keyword, String workplace, int page, boolean admin, boolean oldOnly) {
-        return page(type, keyword, workplace, page, admin, oldOnly, "", false);
+        return page(type, keyword, workplace, page, admin, oldOnly, "", false, "", "", "");
     }
 
     public Page page(String type, String keyword, String workplace, int page, boolean admin, boolean oldOnly,
-                     String batch, boolean fresher) {
+                     String batch, boolean fresher, String category, String city, String company) {
         if (!batch.isEmpty() && !batch.matches(YEAR)) throw Listing.invalid("Enter a four-digit graduation year.");
         String text = "(title || ' ' || description)";
         String filters = batch.isEmpty() ? "" : " and " + text + " ~* :batch";
         if (fresher) filters += " and " + text + " ~* :fresh and " + text + " !~* :excluded";
+        if (!category.isEmpty()) {
+            if (!CATEGORIES.containsKey(category)) throw Listing.invalid("Unknown job category.");
+            filters += " and title ~* :category";
+        }
+        if (!city.isEmpty()) filters += " and strpos(lower(location), lower(:city)) > 0";
+        if (!company.isEmpty()) filters += " and company=:company";
         String visibility = admin ? "not hidden" : OPEN;
         String oldFilter = oldOnly && admin ? " and " + oldExpression() : "";
         var query = jdbc.sql("select " + COLUMNS + ", " + oldExpression() + " as old from cc_listing where "
@@ -77,6 +106,9 @@ public class ListingStore {
                 + " order by listed_at desc, id desc limit 25 offset :offset")
             .param("days", oldDays).param("type", type).param("workplace", workplace)
             .param("keyword", keyword).param("offset", (long) Math.max(0, page) * 24);
+        if (!category.isEmpty()) query.param("category", CATEGORIES.get(category));
+        if (!city.isEmpty()) query.param("city", city);
+        if (!company.isEmpty()) query.param("company", company);
         if (!batch.isEmpty()) query.param("batch", batchPattern(batch));
         if (fresher) query.param("fresh", FRESH).param("excluded", EXCLUDE);
         var rows = query.query(Listing.class).list();

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ExternalLink, GraduationCap, MapPin, Search } from 'lucide-react';
+import { BrowserRouter, Link, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ExternalLink, Search } from 'lucide-react';
 import { api, listingsPath, types, workplaces } from './api';
 import { articles } from './articles';
 import Employers, { ReportListing } from './Employers';
@@ -9,14 +9,16 @@ import Admin from './Admin';
 import Pager from './Pager';
 import { AuthPage, ProfilePage } from './Account';
 import './style.css';
-import { OpportunityCard, OpportunitySwitch } from './OpportunityCards';
-import { CareerArtwork, CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
+import { OpportunityCard, OpportunitySwitch, Tracker } from './OpportunityCards';
+import { Hero, CompanyStrip, Categories, categories } from './Discover';
+import { CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
 import './career-design.css';
 import ResumeMatch from './ResumeMatch.jsx';
 import Eligibility, { BatchSelect } from './Eligibility';
 import { ListingTools, RecentlyViewed } from './ListingTools';
 const Prepare = React.lazy(() => import('./Prepare'));
 import ResumeBuilder from './ResumeBuilder';
+import './discovery.css';
 
 function useData(path) {
   const [result, setResult] = useState(null);
@@ -50,42 +52,11 @@ function SearchBar({ initialTerm = '', onSearch, children }) {
   </form>;
 }
 
-function Hero() {
-  const navigate = useNavigate();
-  return <section className="hero">
-    <div className="hero-content">
-      <p className="eyebrow"><span className="dot" /> A job board for your next move</p>
-      <h1>Make your<br />next <em>move.</em></h1>
-      <p className="hero-copy">Discover jobs and internships that fit where you are and where you want to go.</p>
-      <SearchBar onSearch={q => navigate('/jobs?' + new URLSearchParams({ q }))} />
-      <div className="quick-links"><span>Explore</span><Link to="/jobs?fresher=true">Fresher jobs <ArrowUpRight size={13} /></Link><Link to="/jobs?workplace=REMOTE">Remote jobs <ArrowUpRight size={13} /></Link><Link to="/internships">Internships <ArrowUpRight size={13} /></Link></div>
-    </div>
-    <CareerArtwork />
-  </section>;
-}
-
-function Pathways() {
-  const links = [
-    { url: '/jobs', title: 'Find a job', label: 'Explore open roles across teams and industries.', Icon: BriefcaseBusiness, tone: 'mint' },
-    { url: '/internships', title: 'Find an internship', label: 'Build experience and put your skills to work.', Icon: GraduationCap, tone: 'lavender' },
-    { url: '/blogs', title: 'Get career advice', label: 'Read practical guides for your job search.', Icon: BookOpen, tone: 'peach' },
-  ];
-  return <section className="pathways" aria-label="Explore CareerConnect">{links.map(({ url, title, label, Icon, tone }) =>
-    <Link className="pathway" to={url} key={url}><span className={'tile-icon ' + tone}><Icon size={23} /></span><span><strong>{title}</strong><small>{label}</small></span><ArrowUpRight className="pathway-arrow" size={19} /></Link>
-  )}</section>;
-}
-
 function ListingResults({ request, limit }) {
   if (request.error) return <div className="state" role="alert"><p>{request.error}</p><button className="button secondary" onClick={request.retry}>Try again</button></div>;
   if (!request.data) return <div className="state" role="status">Loading listings…</div>;
   if (!request.data.items.length) return <div className="state"><strong>No listings found</strong><p>Try another search or check back for new listings.</p></div>;
   return <div className="listing-grid">{request.data.items.slice(0, limit).map((listing, index) => <OpportunityCard key={listing.id} listing={listing} index={index} />)}</div>;
-}
-
-function HomeOpportunities() {
-  const jobs = useData(listingsPath('/jobs', { type: 'JOB' }));
-  const internships = useData(listingsPath('/jobs', { type: 'INTERNSHIP' }));
-  return <OpportunitySwitch jobs={jobs} internships={internships} Results={ListingResults} />;
 }
 
 function ArticleCards() {
@@ -97,9 +68,15 @@ function ArticleCards() {
 
 function Home() {
   useCareerReveals();
-  return <main className="shell cc-home">
-    <Hero /><Pathways />
-    <HomeOpportunities />
+  const jobs = useData(listingsPath('/jobs', { type: 'JOB' }));
+  const internships = useData(listingsPath('/jobs', { type: 'INTERNSHIP' }));
+  const discovery = useData('/jobs/discovery');
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return <main className={'shell cc-home' + (paused ? ' motion-off' : '')}>
+    <Hero job={jobs.data?.items[0]} internship={internships.data?.items[0]} paused={paused} toggle={() => setPaused(!paused)}/>
+    <CompanyStrip data={discovery.data} paused={paused}/>
+    <OpportunitySwitch jobs={jobs} internships={internships} Results={ListingResults}/>
+    <Categories data={discovery.data}/>
     <RecentlyViewed />
     <section className="section"><div className="section-heading"><h2>Career advice</h2><Link to="/blogs">Visit the blog <ArrowRight size={17} /></Link></div><ArticleCards /></section>
   </main>;
@@ -113,6 +90,9 @@ function Browse({ type }) {
   const batch = params.get('batch') || '';
   const fresher = params.get('fresher') === 'true';
   const filters = { batch, fresher: String(fresher) };
+  for (const key of ['city','category','company']) {
+    if (params.get(key)) filters[key] = params.get(key);
+  }
   const request = useData(listingsPath('/jobs', { type, q: keyword, workplace, ...filters, page }));
   return <main className="shell standalone">
     <PageIntro title={type === 'JOB' ? 'Find your next job' : 'Find an internship'} description={type === 'JOB' ? 'Explore open roles and see what each team is looking for.' : 'Explore opportunities to build experience and put your skills to work.'} />
@@ -123,9 +103,15 @@ function Browse({ type }) {
       </select>
     </SearchBar>
     <div className="career-filters">
+      {['city','category','company'].map(key => filters[key] && <button className="discovery-chip" key={key} onClick={() => {
+        const next = new URLSearchParams(params);
+        next.delete(key);
+        next.delete('page');
+        setParams(next);
+      }}>{key === 'category' ? categories.find(([id]) => id === filters[key])?.[1] || filters[key] : filters[key]} &times;</button>)}
       <BatchSelect label="All graduation years" value={batch} onChange={year => setParams({ q: keyword, workplace, ...filters, batch: year })}/>
-      <label><input type="checkbox" checked={fresher} onChange={event => setParams({ q: keyword, workplace, batch, fresher: String(event.target.checked) })}/> Fresher friendly</label>
-      {(batch || fresher) && <button onClick={() => setParams({ q: keyword, workplace })}>Reset career filters</button>}
+      <label><input type="checkbox" checked={fresher} onChange={event => setParams({ q: keyword, workplace, ...filters, fresher: String(event.target.checked) })}/> Fresher friendly</label>
+      {(batch || fresher) && <button onClick={() => setParams({ q: keyword, workplace, ...filters, batch: '', fresher: 'false' })}>Reset career filters</button>}
     </div>
     {(batch || fresher) && <small>Matches explicit graduation years or entry-level wording in titles and descriptions. Check the full requirements with the employer.</small>}
     <div className="browse-results"><ListingResults request={request} /></div>
@@ -151,11 +137,13 @@ function Detail({ auth }) {
   const matches = useData(listingsPath('/jobs/matches', { id }));
   const [tracking, setTracking] = useState('');
   const [trackingError, setTrackingError] = useState('');
+  const tracker = React.useContext(Tracker);
   async function track(status) {
     setTracking(status); setTrackingError('');
     try {
       const bearer = 'Bearer ' + auth.token;
       await api(`/me/applications/${id}`, { auth: bearer, body: {} });
+      tracker.add(listing.id);
       if (status === 'APPLIED') await api(`/me/applications/${id}/status`, { auth: bearer, body: { status } });
       setTracking(status === 'APPLIED' ? 'Applied' : 'Saved to your tracker');
     } catch (failure) { setTrackingError(failure.message); }
@@ -223,6 +211,21 @@ function Missing() {
   return <main className="shell standalone"><PageIntro title="Page unavailable" description="Check the address or return to the home page." /><Link className="button primary" to="/">Go home <ArrowRight size={17} /></Link></main>;
 }
 
+function TrackerProvider({ auth, children }) {
+  const [ids, setIds] = useState([]);
+  useEffect(() => {
+    if (!auth) return;
+    const controller = new AbortController();
+    api('/me/applications', { auth: 'Bearer ' + auth.token, signal: controller.signal })
+      .then(rows => setIds(existing => [...new Set([...existing, ...rows.map(row => row.listingId)])]))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [auth]);
+  return <Tracker.Provider value={auth && { token: auth.token, ids, add: id => setIds(old => [...new Set([...old,id])]) }}>
+    {children}
+  </Tracker.Provider>;
+}
+
 function App() {
   const [auth, setAuth] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem('careerconnect.account') || 'null'); }
@@ -245,7 +248,7 @@ function App() {
   }
   const { pathname, search } = useLocation();
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname, search]);
-  return <><CareerHeader accountPath={auth ? "/profile" : "/login"} accountLabel={auth ? "My profile" : "Sign in"} /><Routes>
+  return <TrackerProvider auth={auth} key={auth?.account?.id}><CareerHeader accountPath={auth ? "/profile" : "/login"} accountLabel={auth ? "My profile" : "Sign in"} /><Routes>
     <Route path="/" element={<Home />} /><Route path="/jobs" element={<Browse type="JOB" />} /><Route path="/internships" element={<Browse type="INTERNSHIP" />} />
     <Route path="/jobs/:id" element={<Detail auth={auth} />} /><Route path="/internships/:id" element={<Detail auth={auth} />} />
     <Route path="/resume-builder" element={<ResumeBuilder auth={auth} />} />
@@ -255,7 +258,7 @@ function App() {
     <Route path="/profile" element={<ProfilePage auth={auth} onLogout={logout} onAccount={updateAccount} />} />
     <Route path="/employers" element={<Employers/>} />
     <Route path="/admin/*" element={<Admin />} /><Route path="*" element={<Missing />} />
-  </Routes><CareerFooter /></>;
+  </Routes><CareerFooter /></TrackerProvider>;
 }
 
 createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, BriefcaseBusiness, GraduationCap, MapPin } from 'lucide-react';
-import { types, workplaces } from './api';
+import { detectSkills } from './resumeMatch.mjs';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight, Bookmark, Check, BriefcaseBusiness, GraduationCap, MapPin } from 'lucide-react';
+import { api, types, workplaces } from './api';
 import './opportunity-cards.css';
 
 const sourceNames = {
@@ -9,8 +10,36 @@ const sourceNames = {
   ASHBY: 'Ashby', RECRUITEE: 'Recruitee', SMARTRECRUITERS: 'SmartRecruiters',
 };
 
+export const Tracker = React.createContext(null);
+
+function SaveListing({ listing }) {
+  const navigate = useNavigate();
+  const tracker = React.useContext(Tracker);
+  const [status, setStatus] = useState('');
+  const saved = tracker?.ids.includes(listing.id);
+  async function save() {
+    if (!tracker) return navigate('/login');
+    if (saved) return navigate('/profile');
+    setStatus('busy');
+    try {
+      await api('/me/applications/' + listing.id, { auth: 'Bearer ' + tracker.token, body: {} });
+      tracker.add(listing.id);
+      setStatus('');
+    } catch { setStatus('error'); }
+  }
+  const label = saved ? 'Saved - open tracker' : tracker ? 'Save to tracker' : 'Sign in to save';
+  return <button className="op-save" aria-label={label + ': ' + listing.title} title={label}
+    disabled={status === 'busy'} onClick={save}>
+    {status === 'error' ? 'Retry' : saved ? <Check size={18}/> : <Bookmark size={18}/>}
+  </button>;
+}
+
 export function OpportunityCard({ listing, index }) {
   const card = useRef(null);
+  const skills = React.useMemo(() => detectSkills(listing.title + ' ' + listing.description).slice(0,3), [listing]);
+  const posted = new Date(listing.listedAt);
+  const when = Number.isNaN(posted.getTime()) ? '' : posted.toDateString() === new Date().toDateString()
+    ? 'Listed today' : 'Listed ' + posted.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
   const [entered, setEntered] = useState(false);
   const internship = listing.type === 'INTERNSHIP';
   const section = internship ? 'internships' : 'jobs';
@@ -34,6 +63,7 @@ export function OpportunityCard({ listing, index }) {
   function moveHighlight(event) {
     if (event.pointerType !== 'mouse') return;
     const bounds = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--tilt', ((event.clientX - bounds.left) / bounds.width - .5) * 5 + 'deg');
     event.currentTarget.style.setProperty('--op-pointer-x', (event.clientX - bounds.left) + 'px');
     event.currentTarget.style.setProperty('--op-pointer-y', (event.clientY - bounds.top) + 'px');
   }
@@ -43,14 +73,16 @@ export function OpportunityCard({ listing, index }) {
     <article className={'op-card' + (internship ? ' op-card-intern' : '')}>
       <div className="op-card-banner">
         <span className="op-avatar" aria-hidden="true">{initials}</span>
+        <SaveListing listing={listing}/>
         <span className="op-kind">{internship ? <GraduationCap size={15} /> : <BriefcaseBusiness size={14} />}{types[listing.type]}</span>
       </div>
       <div className="op-card-body">
         <p className="op-company">{listing.company}{listing.source === 'EMPLOYER' && <span className="emp-verified">Verified employer</span>}</p>
         <h3>{listing.title}</h3>
         <p className="op-location"><MapPin size={15} aria-hidden="true" />{listing.location || 'Location unspecified'}</p>
+        <div className="op-tags"><span className="op-workplace">{arrangement}</span>{skills.map(skill => <span key={skill}>{skill}</span>)}</div>
         <div className="op-card-bottom">
-          <span className="op-workplace">{arrangement}</span>
+          <small>{when}</small>
           <Link className="op-details" aria-label={`View details for ${listing.title} at ${listing.company}`} to={`/${section}/${listing.id}`}>
             View details <ArrowUpRight size={17} aria-hidden="true" />
           </Link>

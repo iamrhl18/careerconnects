@@ -1,0 +1,131 @@
+:root[data-theme=dark] { --paper:#110e15; --surface:#1e1822; --line:#3e303e; --dim:#c5b9c5; --accent:#ff92ac; --action:#bb1748 }
+.cc-header { top:10px; width:min(1200px,calc(100% - 40px)); margin:14px auto 0; border:1px solid var(--line); border-radius:22px; background:color-mix(in srgb,var(--surface) 83%,transparent); backdrop-filter:blur(22px); box-shadow:0 6px 22px #1308150a }
+.cc-header .cc-header-inner { width:100%; padding:0 17px; min-height:66px }
+.cc-brand { font-size:1.06rem }
+.cc-nav { position:relative; isolation:isolate; border:0; background:none; gap:1px; padding:0 }
+.cc-nav a { padding:9px 10px }
+.cc-nav a[href="/employers"] { color:var(--accent); border:1px solid var(--line); margin-left:8px }
+.nav-slide { position:absolute; inset:0 auto 0 0; width:var(--width); transform:translateX(var(--slide)); background:var(--mint); border-radius:24px; transition:transform .32s ease,width .28s; z-index:-1 }
+@media(min-width:1131px){ .cc-nav a.active { background:none } }
+.cc-header-actions .button { border-radius:14px }
+.cc-header-actions .icon-button svg,.cc-nav.is-open { animation:pop-in .3s ease both }
+@keyframes pop-in { from { opacity:0; transform:translateY(-5px) scale(.94) } }
+.launch { position:relative; isolation:isolate; display:grid; grid-template-columns:56% 44%; background:radial-gradient(ellipse at 85% 80%,#85233f66,transparent 51%),linear-gradient(115deg,#150f1c,#271522 74%,#42172c); color:#fff8fb; border-radius:30px; overflow:hidden; margin:22px 0 0; border:1px solid #ffffff19 }
+.launch::before,.launch::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:-1 }
+.launch::before { background:radial-gradient(ellipse 40% 80% at 75% 52%,#c4275c85,transparent),radial-gradient(circle 300px at var(--glow,15% 15%),#f5618b24,transparent); animation:aurora 9s ease-in-out infinite alternate }
+.launch::after { background:radial-gradient(#ffcbda55 .8px,transparent 1px) 0 0 / 19px 19px; mask-image:linear-gradient(90deg,transparent 42%,black) }
+.launch-copy { padding:clamp(32px,4.6vw,64px) 0 clamp(32px,4.6vw,64px) clamp(32px,4.5vw,60px); min-width:0; animation:rise .6s both }
+.launch-kicker,.launch-links,.launch-links a,.launch-search,.launch-search div,.launch-search button,.orbit-card,.company-strip,.company-track,.company-track a,.op-tags { display:flex; align-items:center }
+.launch-kicker { gap:10px; font-size:.74rem; font-weight:800; color:#ffc0d1; text-transform:uppercase; letter-spacing:.14em }
+.launch-kicker i { width:7px; height:7px; background:#ff829e; border-radius:50%; box-shadow:0 0 0 5px #ff829e24 }
+.launch h1 { margin:20px 0; font-size:clamp(3rem,6.1vw,5rem); letter-spacing:-.055em; line-height:1.03 }
+.launch em { display:inline-block; color:#ff92af; background:linear-gradient(100deg,#ff799e,#ffb7ac); background-clip:text; -webkit-text-fill-color:transparent; font-style:normal; animation:word .55s ease-out; padding-right:.08em; padding-bottom:.1em; margin-bottom:-.1em }
+.launch-copy p { color:#e4d4df; font-size:1.08rem; max-width:44ch; line-height:1.55 }
+.launch-search { margin-top:28px; background:#fffafb; padding:6px; border-radius:16px; color:#664d5a; transition:box-shadow .3s }
+.launch-search:focus-within { box-shadow:0 0 0 4px #ffa6bd52,0 0 32px #f1457552 }
+.launch-search div { gap:8px; padding:0 11px; min-width:0; flex:1.45 }
+.launch-search div + div { border-left:1px solid #dfd2d9; flex:1 }
+.launch-search svg { flex:none }
+.launch-search input { background:none; color:#251325; border:0; width:100%; min-width:0; padding:9px 0; font-size:.92rem }
+.launch-search input::placeholder { color:#715d69 }
+.launch-search button { background:#b70e40; color:white; font-weight:700; padding:14px 17px; gap:8px; border-radius:12px; border:0; transition:background .22s }
+.launch-search button:hover { background:#8f1236 }
+.launch-links { gap:8px; margin-top:16px; flex-wrap:wrap }
+.launch-links a { gap:3px; padding:6px 11px; border:1px solid #ffffff38; border-radius:24px; font-size:.8rem; color:#fae4ee; transition:background .2s }
+.launch-links a:hover { background:#ffffff22 }
+.launch-scene { align-self:center; width:94%; position:relative; aspect-ratio:1.1; transform:translate(var(--mx,0),var(--my,0)); transition:transform .4s ease-out }
+.launch-scene > svg { width:100%; height:100%; position:absolute }
+.flight-line { animation:trail 3s linear infinite }
+.orbit-card { position:absolute; top:17%; left:5%; width:65%; gap:13px; padding:clamp(12px,1.5vw,20px); background:linear-gradient(135deg,#fffafc,#ffe8ee); color:#26141f; border:1px solid #fff8; border-radius:19px; box-shadow:0 20px 38px #16081a55; transform:rotate(-6deg); animation:float-card 5s ease-in-out infinite alternate; transition:scale .25s }
+.orbit-card + .orbit-card { top:56%; left:27%; transform:rotate(5deg); background:linear-gradient(125deg,#51273eec,#241525ee); color:#fff8fc; backdrop-filter:blur(12px); border-color:#ffbbcf77; animation-delay:-3s }
+.orbit-card:hover,.orbit-card:focus-visible { scale:1.04 }
+.orbit-card > span,.category-grid span,.motion-toggle { display:grid; place-items:center; flex:none; background:#b51446; color:white; border-radius:14px; width:43px; height:43px }
+.orbit-card + .orbit-card > span { background:#ffc4a9; color:#40162a }
+.orbit-card div { flex:1; min-width:0 }
+.orbit-card strong,.orbit-card small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.orbit-card strong { font-size:clamp(.93rem,1.35vw,1.14rem); margin:5px 0; letter-spacing:-.025em }
+.orbit-card small { opacity:.8; font-size:.78rem }
+.motion-toggle { position:absolute; bottom:14px; right:14px; background:#130f1855; border:1px solid #fff5; border-radius:50%; width:34px; height:34px }
+.company-strip { gap:24px; padding:22px 8px; border-bottom:1px solid var(--line) }
+.company-strip strong { white-space:nowrap; color:var(--accent); font-size:.8rem; text-transform:uppercase; letter-spacing:.1em }
+.company-window { overflow:auto; scrollbar-width:none; mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent) }
+.company-track { width:max-content; gap:34px; padding:6px 24px }
+.company-track a { gap:8px; font-size:1.1rem; font-weight:800; color:var(--dim); letter-spacing:-.025em }
+.company-track a:hover { color:var(--accent) }
+.company-track small { padding:3px 7px; font-size:.75rem; color:var(--accent); background:var(--mint); border-radius:12px }
+.category-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px }
+.category-grid a { display:grid; grid-template-columns:1fr auto; gap:5px; padding:20px; border-radius:18px; border:1px solid var(--line); background:var(--surface); transition:transform .24s,border-color .24s }
+.category-grid a:hover { transform:translateY(-4px); border-color:var(--accent) }
+.category-grid span { background:var(--mint); color:var(--accent); margin-bottom:12px }
+.category-grid a:nth-child(3n+2) span { background:var(--lavender) }
+.category-grid a:nth-child(3n) span { background:var(--peach) }
+.category-grid :is(strong,small) { grid-column:1/-1 }
+.category-grid small,.category-grid a > svg { color:var(--dim) }
+.career-filters .discovery-chip { background:var(--mint); padding:9px 14px; border-radius:24px; overflow-wrap:anywhere }
+@keyframes word { from { opacity:0; transform:translateY(10px); filter:blur(5px) } }
+@keyframes float-card { from {translate:0 -5px} to {translate:0 8px} }
+@keyframes aurora { to { opacity:.6; transform:scale(1.14) } }
+@keyframes trail { to { stroke-dashoffset:-70 } }
+@media(max-width:1130px) {
+  .nav-slide { display:none }
+  .cc-nav.is-open { padding:10px; border-radius:18px }
+  .cc-nav a[href="/employers"] { margin:0 }
+  .launch-search button { padding:12px; font-size:.87rem }
+  .launch-search div { padding:0 7px; gap:4px }
+  .orbit-card { width:73% }
+  .orbit-card + .orbit-card { left:22% }
+}
+@media(max-width:990px) {
+  .launch { grid-template-columns:57% 43% }
+  .launch-search { display:grid; grid-template-columns:1fr 1fr }
+  .launch-search button { grid-column:1/-1; justify-content:center; margin-top:4px }
+  .orbit-card { width:88%; left:0; gap:8px }
+  .orbit-card + .orbit-card { left:12%; top:60% }
+  .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:760px) {
+  .launch { grid-template-columns:100%; margin-top:16px }
+  .launch-copy { padding:30px 22px 0 }
+  .launch h1 { font-size:clamp(2rem,10vw,4.2rem) }
+  .launch-scene { width:min(94%,380px); margin:auto; aspect-ratio:1.14 }
+  .orbit-card { width:76%; left:2%; top:19% }
+  .orbit-card + .orbit-card { left:18%; top:60% }
+  .launch-copy p { font-size:.98rem }
+  .launch-links a { font-size:.76rem; padding:5px 8px }
+  .company-strip { gap:10px; padding:16px 0 }
+  .company-track { gap:20px }
+  .category-grid { gap:9px }
+  .category-grid a { padding:13px }
+  .cc-header { width:calc(100% - 26px) }
+  .cc-header .cc-header-inner { padding:0 10px; min-height:58px }
+  .motion-toggle { top:20px; bottom:auto }
+}
+@media(max-width:500px) {
+  .launch-search { grid-template-columns:100% }
+  .launch-search div + div { border:0; border-top:1px solid #dfd2d9 }
+  .launch-search input { font-size:1rem }
+  .launch-links { gap:5px }
+  .launch-kicker { letter-spacing:.06em; font-size:.7rem }
+}
+.motion-off :is(.launch,.launch *, .cc-enter),.motion-off .launch::before { animation-play-state:paused }
+.motion-off .launch-copy,.motion-off .launch em,.motion-off .cc-enter { animation:none }
+@media(prefers-reduced-motion:reduce) {
+  .cc-header *,.cc-home *,.launch::before { animation:none !important; transition:none !important }
+  .launch-scene { transform:none }
+}
+@media(min-width:721px) and (max-width:960px) {
+  .listing-grid:has(.op-card-slot) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .op-section .op-card-slot:last-child:nth-child(odd) { grid-column:1/-1 }
+}
+@media(max-width:360px) {
+  .orbit-card { padding:9px }
+  .orbit-card > span { width:32px; height:32px }
+  .orbit-card small { font-size:.7rem }
+  .launch-links a { font-size:.71rem }
+  .category-grid strong { font-size:.86rem; overflow-wrap:anywhere }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .op-card::after { content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit; padding:2px; background:linear-gradient(110deg,transparent 22%,#ff91a9 42%,#d6245b 55%,transparent 78%) 0 0/250% 100%; mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0); mask-composite:exclude; opacity:0; transition:opacity .3s }
+  .op-card:hover::after { opacity:1; animation:edge 2.6s ease-in-out infinite alternate }
+  @keyframes edge { to { background-position:100% 0 } }
+}
