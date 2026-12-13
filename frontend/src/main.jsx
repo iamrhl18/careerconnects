@@ -11,6 +11,7 @@ import './style.css';
 import { OpportunityCard, OpportunitySwitch } from './OpportunityCards';
 import { CareerArtwork, CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
 import './career-design.css';
+import ResumeMatch from './ResumeMatch.jsx';
 import Eligibility, { BatchSelect } from './Eligibility';
 import { ListingTools, RecentlyViewed } from './ListingTools';
 import ResumeBuilder from './ResumeBuilder';
@@ -171,6 +172,7 @@ function Detail({ auth }) {
             {tracking && <p className="notice" role="status">{tracking}</p>}
             {trackingError && <p className="error" role="alert">{trackingError}</p>}
           </div> : <p className="track-hint"><Link to="/login">Sign in</Link> to save this listing and track your application.</p>}
+          <ResumeMatch key={listing.id + '-match'} listing={listing}/>
           {matches.data?.criteria && <Eligibility key={'check-' + id} listing={listing} criteria={matches.data.criteria}/>}
           {matches.error && <button className="button secondary" onClick={matches.retry}>Retry eligibility and similar roles</button>}
           <ListingTools key={listing.id} listing={listing}/>
