@@ -14,6 +14,7 @@ import './career-design.css';
 import ResumeMatch from './ResumeMatch.jsx';
 import Eligibility, { BatchSelect } from './Eligibility';
 import { ListingTools, RecentlyViewed } from './ListingTools';
+const Prepare = React.lazy(() => import('./Prepare'));
 import ResumeBuilder from './ResumeBuilder';
 
 function useData(path) {
@@ -246,6 +247,7 @@ function App() {
     <Route path="/" element={<Home />} /><Route path="/jobs" element={<Browse type="JOB" />} /><Route path="/internships" element={<Browse type="INTERNSHIP" />} />
     <Route path="/jobs/:id" element={<Detail auth={auth} />} /><Route path="/internships/:id" element={<Detail auth={auth} />} />
     <Route path="/resume-builder" element={<ResumeBuilder auth={auth} />} />
+    <Route path="/prepare" element={<React.Suspense fallback={<main className="shell standalone">Loading preparation tools...</main>}><Prepare /></React.Suspense>} />
     <Route path="/blogs" element={<Blog />} /><Route path="/blogs/:slug" element={<Article />} />
     <Route path="/login" element={<AuthPage mode="login" onLogin={login} />} /><Route path="/signup" element={<AuthPage mode="signup" onLogin={login} />} />
     <Route path="/profile" element={<ProfilePage auth={auth} onLogout={logout} onAccount={updateAccount} />} />
