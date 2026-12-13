@@ -72,9 +72,15 @@ public class ListingStore {
 
     public Map<String,Object> discovery() {
         var fields = new StringBuilder();
-        CATEGORIES.forEach((name, regex) -> fields.append("count(*) filter (where title ~* :").append(name)
+        CATEGORIES.forEach((name, regex) -> fields.append("count(*) filter (where type='JOB' and title ~* :").append(name)
             .append(") as ").append(name).append(", "));
-        var counts = jdbc.sql("select " + fields + "count(*) as total from cc_listing where type='JOB' and " + OPEN);
+        var counts = jdbc.sql("select " + fields + """
+            count(*) filter (where type='JOB') as total,
+            count(*) filter (where type='INTERNSHIP') as internships,
+            count(distinct lower(trim(company))) as employers,
+            count(*) filter (where workplace='REMOTE') as remote
+            from cc_listing where
+            """ + OPEN);
         CATEGORIES.forEach(counts::param);
         var companies = jdbc.sql("select company, count(*) as openings from cc_listing where type='JOB' and "
             + OPEN + " group by company order by openings desc,company limit 16").query().listOfRows();

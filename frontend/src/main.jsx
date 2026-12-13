@@ -19,6 +19,11 @@ import { ListingTools, RecentlyViewed } from './ListingTools';
 const Prepare = React.lazy(() => import('./Prepare'));
 import ResumeBuilder from './ResumeBuilder';
 import './discovery.css';
+import { Loading, PrepGrid, Statistics } from './HomeExtras';
+import './motion.css';
+
+// Only keep recent public result pages in memory while fetching fresh listings.
+const pages = new Map();
 
 function useData(path) {
   const [result, setResult] = useState(null);
@@ -26,13 +31,23 @@ function useData(path) {
   useEffect(() => {
     const controller = new AbortController();
     api(path, { signal: controller.signal })
-      .then(data => setResult({ path, attempt, data }))
+      .then(data => {
+        if (controller.signal.aborted) return;
+        if (path.startsWith('/jobs?')) {
+          pages.delete(path);
+          pages.set(path, { data, at: Date.now() });
+          if (pages.size > 6) pages.delete(pages.keys().next().value);
+        }
+        setResult({ path, attempt, data });
+      })
       .catch(error => {
         if (!controller.signal.aborted) setResult({ path, attempt, error: error instanceof TypeError ? 'The backend could not be reached. Try again shortly.' : error.message });
       });
     return () => controller.abort();
   }, [path, attempt]);
-  return { ...(result?.path === path && result.attempt === attempt ? result : {}), retry: () => setAttempt(value => value + 1) };
+  const cached = pages.get(path);
+  const pending = cached && Date.now() - cached.at < 60000 ? { data: cached.data, refreshing:true } : {};
+  return { ...(result?.path === path && result.attempt === attempt ? result : pending), retry: () => setAttempt(value => value + 1) };
 }
 
 function PageIntro({ title, description, children }) {
@@ -54,9 +69,12 @@ function SearchBar({ initialTerm = '', onSearch, children }) {
 
 function ListingResults({ request, limit }) {
   if (request.error) return <div className="state" role="alert"><p>{request.error}</p><button className="button secondary" onClick={request.retry}>Try again</button></div>;
-  if (!request.data) return <div className="state" role="status">Loading listings…</div>;
+  if (!request.data) return <Loading/>;
   if (!request.data.items.length) return <div className="state"><strong>No listings found</strong><p>Try another search or check back for new listings.</p></div>;
-  return <div className="listing-grid">{request.data.items.slice(0, limit).map((listing, index) => <OpportunityCard key={listing.id} listing={listing} index={index} />)}</div>;
+  return <>
+    {request.refreshing && <small role="status">Refreshing listings...</small>}
+    <div className="listing-grid">{request.data.items.slice(0, limit).map((listing, index) => <OpportunityCard key={listing.id} listing={listing} index={index} />)}</div>
+  </>;
 }
 
 function ArticleCards() {
@@ -74,9 +92,11 @@ function Home() {
   const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   return <main className={'shell cc-home' + (paused ? ' motion-off' : '')}>
     <Hero job={jobs.data?.items[0]} internship={internships.data?.items[0]} paused={paused} toggle={() => setPaused(!paused)}/>
+    <Statistics request={discovery} paused={paused}/>
     <CompanyStrip data={discovery.data} paused={paused}/>
     <OpportunitySwitch jobs={jobs} internships={internships} Results={ListingResults}/>
     <Categories data={discovery.data}/>
+    <PrepGrid/>
     <RecentlyViewed />
     <section className="section"><div className="section-heading"><h2>Career advice</h2><Link to="/blogs">Visit the blog <ArrowRight size={17} /></Link></div><ArticleCards /></section>
   </main>;
@@ -151,7 +171,7 @@ function Detail({ auth }) {
   return <main className="shell standalone">
     <Link className="back" to={back}><ArrowLeft size={17} /> {back === '/jobs' ? 'Back to jobs' : 'Back to internships'}</Link>
     {request.error ? <div className="state" role="alert">{request.error} <button className="button secondary" onClick={request.retry}>Try again</button></div> :
-      !listing ? <div className="state" role="status">Loading listing…</div> :
+      !listing ? <Loading label="listing" single/> :
       <article className="detail-main">
         <div className="detail-layout">
           <div>
@@ -226,7 +246,35 @@ function TrackerProvider({ auth, children }) {
   </Tracker.Provider>;
 }
 
+function useButtonMotion() {
+  useEffect(() => {
+    const enabled = window.matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+    let active;
+    function reset() {
+      active?.style.removeProperty('--nudge');
+      active = null;
+    }
+    function move(event) {
+      const button = event.target.closest?.('button.primary, a.button.primary');
+      if (active !== button) reset();
+      if (!enabled.matches || !button || button.disabled || button.closest('.motion-off')) return;
+      active = button;
+      const rect = button.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width - .5) * 5;
+      button.style.setProperty('--nudge', x + 'px');
+    }
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerleave', reset);
+    return () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerleave', reset);
+      reset();
+    };
+  }, []);
+}
+
 function App() {
+  useButtonMotion();
   const [auth, setAuth] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem('careerconnect.account') || 'null'); }
     catch { return null; }
@@ -247,12 +295,19 @@ function App() {
     setAuth(next);
   }
   const { pathname, search } = useLocation();
+  React.useLayoutEffect(() => {
+    const page = document.querySelector('#root > main');
+    if (page && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      page.animate([{ opacity: .55, transform:'translateY(7px)' }, { opacity:1, transform:'none' }],
+        { duration:240, easing:'ease-out' });
+    }
+  }, [pathname]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname, search]);
-  return <TrackerProvider auth={auth} key={auth?.account?.id}><CareerHeader accountPath={auth ? "/profile" : "/login"} accountLabel={auth ? "My profile" : "Sign in"} /><Routes>
+  return <TrackerProvider auth={auth} key={auth?.account?.id}><div className="reading-meter" aria-hidden="true"/><CareerHeader accountPath={auth ? "/profile" : "/login"} accountLabel={auth ? "My profile" : "Sign in"} /><Routes>
     <Route path="/" element={<Home />} /><Route path="/jobs" element={<Browse type="JOB" />} /><Route path="/internships" element={<Browse type="INTERNSHIP" />} />
     <Route path="/jobs/:id" element={<Detail auth={auth} />} /><Route path="/internships/:id" element={<Detail auth={auth} />} />
     <Route path="/resume-builder" element={<ResumeBuilder auth={auth} />} />
-    <Route path="/prepare" element={<React.Suspense fallback={<main className="shell standalone">Loading preparation tools...</main>}><Prepare /></React.Suspense>} />
+    <Route path="/prepare" element={<React.Suspense fallback={<main className="shell standalone"><Loading label="preparation tools" single/></main>}><Prepare /></React.Suspense>} />
     <Route path="/blogs" element={<Blog />} /><Route path="/blogs/:slug" element={<Article />} />
     <Route path="/login" element={<AuthPage mode="login" onLogin={login} />} /><Route path="/signup" element={<AuthPage mode="signup" onLogin={login} />} />
     <Route path="/profile" element={<ProfilePage auth={auth} onLogout={logout} onAccount={updateAccount} />} />

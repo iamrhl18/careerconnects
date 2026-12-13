@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { detectSkills } from './resumeMatch.mjs';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Bookmark, Check, BriefcaseBusiness, GraduationCap, MapPin } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, X, Bookmark, Check, BriefcaseBusiness, GraduationCap, MapPin } from 'lucide-react';
 import { api, types, workplaces } from './api';
 import './opportunity-cards.css';
 
@@ -36,6 +37,7 @@ function SaveListing({ listing }) {
 
 export function OpportunityCard({ listing, index }) {
   const card = useRef(null);
+  const [preview, setPreview] = useState(false);
   const skills = React.useMemo(() => detectSkills(listing.title + ' ' + listing.description).slice(0,3), [listing]);
   const posted = new Date(listing.listedAt);
   const when = Number.isNaN(posted.getTime()) ? '' : posted.toDateString() === new Date().toDateString()
@@ -82,14 +84,38 @@ export function OpportunityCard({ listing, index }) {
         <p className="op-location"><MapPin size={15} aria-hidden="true" />{listing.location || 'Location unspecified'}</p>
         <div className="op-tags"><span className="op-workplace">{arrangement}</span>{skills.map(skill => <span key={skill}>{skill}</span>)}</div>
         <div className="op-card-bottom">
-          <small>{when}</small>
+          <div className="op-meta"><small>{when}</small><button type="button" onClick={() => setPreview(true)}
+            aria-haspopup="dialog" aria-label={'Quick view: ' + listing.title}>Quick view</button></div>
           <Link className="op-details" aria-label={`View details for ${listing.title} at ${listing.company}`} to={`/${section}/${listing.id}`}>
             View details <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
       </div>
     </article>
+    {preview && createPortal(<PreviewDialog listing={listing} section={section} close={() => setPreview(false)}/>, document.body)}
   </div>;
+}
+
+function PreviewDialog({ listing, section, close }) {
+  const ref = useRef(null);
+  const id = React.useId();
+  const description = listing.description.trim().replace(/\s+/g, ' ');
+  useEffect(() => {
+    const panel = ref.current;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+  return <dialog className="op-dialog" ref={ref} aria-labelledby={id} onClose={close}
+    onClick={event => { if (event.target === event.currentTarget) ref.current.close(); }}>
+    <div>
+      <button type="button" className="icon-button" aria-label="Close preview" onClick={() => ref.current.close()}><X size={18}/></button>
+      <small>{types[listing.type]} &middot; {listing.company}</small>
+      <h2 id={id}>{listing.title}</h2>
+      <strong>{[listing.location, workplaces[listing.workplace]].filter(Boolean).join(' / ')}</strong>
+      <p>{description.slice(0,500)}{description.length > 500 && '...'}</p>
+      <Link className="button primary" to={'/' + section + '/' + listing.id} onClick={close}>Full listing <ArrowRight size={16}/></Link>
+    </div>
+  </dialog>;
 }
 
 export function OpportunitySwitch({ jobs, internships, Results }) {

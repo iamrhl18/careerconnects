@@ -42,10 +42,20 @@ export function CareerHeader({ accountPath = '/admin', accountLabel = 'Admin' })
     return () => observer.disconnect();
   }, [location.pathname, open]);
 
-  function toggleTheme() {
+  function toggleTheme(event) {
     const next = theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem(preference, next);
-    setTheme(next);
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+      setTheme(next);
+    };
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply();
+      return;
+    }
+    const box = event.currentTarget.getBoundingClientRect();
+    document.documentElement.style.setProperty('--theme-center', (box.left + box.width/2) + 'px ' + (box.top + box.height/2) + 'px');
+    document.startViewTransition(apply);
   }
 
   return <header className="cc-header" onKeyDown={event => {

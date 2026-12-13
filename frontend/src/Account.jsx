@@ -86,6 +86,7 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
     setError(''); setNotice('');
     try {
       await api(`/me/applications/${listingId}/status`, { auth: 'Bearer ' + auth.token, body: { status } });
+      setNotice('Application status updated.');
       setReload(value => value + 1);
     } catch (failure) { setError(failure.message); }
   }
