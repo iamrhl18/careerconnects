@@ -35,13 +35,20 @@ class PortalApi {
 
     @GetMapping("/jobs")
     ListingStore.Page jobs(@RequestParam(defaultValue = "") String type, @RequestParam(defaultValue = "") String q,
-                           @RequestParam(defaultValue = "") String workplace, @RequestParam(defaultValue = "0") int page) {
-        return listings.page(type, q.strip(), workplace, page, false, false);
+                           @RequestParam(defaultValue = "") String workplace, @RequestParam(defaultValue = "0") int page,
+                           @RequestParam(defaultValue = "") String batch, @RequestParam(defaultValue = "false") boolean fresher) {
+        return listings.page(type, q.strip(), workplace, page, false, false, batch, fresher);
     }
 
     @GetMapping("/jobs/{id}")
     Listing job(@PathVariable long id) {
         return listings.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing unavailable."));
+    }
+
+    @GetMapping("/jobs/matches")
+    Map<String, Object> matches(@RequestParam long id) {
+        Listing role = job(id);
+        return Map.of("criteria", ListingStore.criteria(role), "similar", listings.similar(role));
     }
 
     @GetMapping("/admin/stats")

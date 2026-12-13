@@ -11,6 +11,7 @@ import './style.css';
 import { OpportunityCard, OpportunitySwitch } from './OpportunityCards';
 import { CareerArtwork, CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
 import './career-design.css';
+import Eligibility, { BatchSelect } from './Eligibility';
 import { ListingTools, RecentlyViewed } from './ListingTools';
 import ResumeBuilder from './ResumeBuilder';
 
@@ -54,7 +55,7 @@ function Hero() {
       <h1>Make your<br />next <em>move.</em></h1>
       <p className="hero-copy">Discover jobs and internships that fit where you are and where you want to go.</p>
       <SearchBar onSearch={q => navigate('/jobs?' + new URLSearchParams({ q }))} />
-      <div className="quick-links"><span>Explore</span><Link to="/jobs?workplace=REMOTE">Remote jobs <ArrowUpRight size={13} /></Link><Link to="/internships">Internships <ArrowUpRight size={13} /></Link></div>
+      <div className="quick-links"><span>Explore</span><Link to="/jobs?fresher=true">Fresher jobs <ArrowUpRight size={13} /></Link><Link to="/jobs?workplace=REMOTE">Remote jobs <ArrowUpRight size={13} /></Link><Link to="/internships">Internships <ArrowUpRight size={13} /></Link></div>
     </div>
     <CareerArtwork />
   </section>;
@@ -106,17 +107,26 @@ function Browse({ type }) {
   const keyword = params.get('q') || '';
   const workplace = params.get('workplace') || '';
   const page = Math.max(0, Math.min(10000, Number.parseInt(params.get('page') || '0', 10) || 0));
-  const request = useData(listingsPath('/jobs', { type, q: keyword, workplace, page }));
+  const batch = params.get('batch') || '';
+  const fresher = params.get('fresher') === 'true';
+  const filters = { batch, fresher: String(fresher) };
+  const request = useData(listingsPath('/jobs', { type, q: keyword, workplace, ...filters, page }));
   return <main className="shell standalone">
     <PageIntro title={type === 'JOB' ? 'Find your next job' : 'Find an internship'} description={type === 'JOB' ? 'Explore open roles and see what each team is looking for.' : 'Explore opportunities to build experience and put your skills to work.'} />
-    <SearchBar key={type + ':' + keyword} initialTerm={keyword} onSearch={(q, selectedWorkplace) => setParams({ q, workplace: selectedWorkplace })}>
+    <SearchBar key={type + ':' + keyword} initialTerm={keyword} onSearch={(q, selectedWorkplace) => setParams({ q, workplace: selectedWorkplace, ...filters })}>
       <select name="workplace" aria-label="Work arrangement" value={workplace} onChange={event => event.currentTarget.form.requestSubmit()}>
         <option value="">All work arrangements</option>
         {Object.entries(workplaces).filter(([id]) => id !== 'UNSPECIFIED').map(([id, label]) => <option value={id} key={id}>{label}</option>)}
       </select>
     </SearchBar>
+    <div className="career-filters">
+      <BatchSelect label="All graduation years" value={batch} onChange={year => setParams({ q: keyword, workplace, ...filters, batch: year })}/>
+      <label><input type="checkbox" checked={fresher} onChange={event => setParams({ q: keyword, workplace, batch, fresher: String(event.target.checked) })}/> Fresher friendly</label>
+      {(batch || fresher) && <button onClick={() => setParams({ q: keyword, workplace })}>Reset career filters</button>}
+    </div>
+    {(batch || fresher) && <small>Matches explicit graduation years or entry-level wording in titles and descriptions. Check the full requirements with the employer.</small>}
     <div className="browse-results"><ListingResults request={request} /></div>
-    <Pager page={page} hasMore={request.data?.hasMore} onPage={value => setParams({ q: keyword, workplace, page: value })} />
+    <Pager page={page} hasMore={request.data?.hasMore} onPage={value => setParams({ q: keyword, workplace, ...filters, page: value })} />
     <RecentlyViewed type={type} />
   </main>;
 }
@@ -127,6 +137,7 @@ function Detail({ auth }) {
   const back = pathname.startsWith('/internships') ? '/internships' : '/jobs';
   const request = useData('/jobs/' + encodeURIComponent(id));
   const listing = request.data;
+  const matches = useData(listingsPath('/jobs/matches', { id }));
   const [tracking, setTracking] = useState('');
   const [trackingError, setTrackingError] = useState('');
   async function track(status) {
@@ -160,9 +171,15 @@ function Detail({ auth }) {
             {tracking && <p className="notice" role="status">{tracking}</p>}
             {trackingError && <p className="error" role="alert">{trackingError}</p>}
           </div> : <p className="track-hint"><Link to="/login">Sign in</Link> to save this listing and track your application.</p>}
+          {matches.data?.criteria && <Eligibility key={'check-' + id} listing={listing} criteria={matches.data.criteria}/>}
+          {matches.error && <button className="button secondary" onClick={matches.retry}>Retry eligibility and similar roles</button>}
           <ListingTools key={listing.id} listing={listing}/>
         </aside>
       </div>}
+    {listing && !!matches.data?.similar?.length && <section className="section">
+      <div className="section-heading"><h2>Similar {listing.type === 'JOB' ? 'jobs' : 'internships'}</h2></div>
+      <ListingResults request={{ data: { items: matches.data.similar } }}/>
+    </section>}
   </main>;
 }
 

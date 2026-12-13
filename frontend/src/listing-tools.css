@@ -11,3 +11,12 @@
 .share-actions, .share-actions :is(a,button) { display:flex; align-items:center; gap:6px }
 .share-actions { flex-wrap:wrap; column-gap:14px }
 .listing-tools input { width:100%; min-width:0 }
+.career-filters { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:16px 0 8px }
+.career-filters button { color:var(--accent); font-weight:700; border:none; background:none }
+.career-filters input { width:auto; accent-color:var(--action) }
+.career-filters select, .eligibility :is(select,input) { background:var(--surface); color:var(--ink); padding:10px; border-radius:10px; border:1px solid var(--line); font:inherit }
+.eligibility { margin-top:18px; padding:14px; border-radius:12px; background:var(--paper); overflow-wrap:anywhere }
+.eligibility summary { cursor:pointer; font-weight:700; color:var(--accent) }
+.eligibility form, .eligibility label { display:grid; gap:8px; min-width:0 }
+.eligibility :is(select,input) { width:100%; min-width:0 }
+.eligibility p { margin:10px 0; font-size:.94rem }

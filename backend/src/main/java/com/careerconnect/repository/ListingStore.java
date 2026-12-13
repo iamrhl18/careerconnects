@@ -30,23 +30,80 @@ public class ListingStore {
         return "(closed or listed_at < now() - make_interval(days => :days) or coalesce(deadline < current_date, false))";
     }
 
+    // Keep these expressions compatible with both PostgreSQL ARE and Java Pattern.
+    private static final String YEAR = "20[0-9]{2}";
+    private static final String SEP = "\\s*(?:[,/&-]|and|or|to|\u2013)\\s*";
+    private static final String LABEL = "(?:batch(?:es)?|class of|graduation(?: year)?|year of passing|graduating(?: in)?|graduates?|pass[ -]?outs?)";
+    private static final String FRESH = "\\y(?:freshers?|fresh graduates?|new grads?|new graduates?|entry[ -]level|no (?:prior )?experience (?:required|needed|necessary)|0\\s*(?:[-\u2013]|to)\\s*[12]\\s*(?:years?|yrs?))\\y";
+    private static final String EXCLUDE = "\\y(?:no freshers?|freshers? (?:are )?(?:not|ineligible)|not (?:open )?(?:to |for )?freshers?)\\y";
+
+    private static String batchPattern(String target) {
+        String list = "(?:" + YEAR + SEP + ")*" + target + "(?:" + SEP + YEAR + ")*";
+        return "\\y(?:" + LABEL + "\\s*(?:of\\s*)?[:=-]?\\s*" + list + "|" + list + "\\s*" + LABEL + ")\\y";
+    }
+
+    private static java.util.regex.Pattern pattern(String expression) {
+        return java.util.regex.Pattern.compile(expression.replace("\\y", "\\b"), java.util.regex.Pattern.CASE_INSENSITIVE);
+    }
+
+    private static final java.util.regex.Pattern BATCHES = pattern(batchPattern(YEAR));
+    private static final java.util.regex.Pattern FRESHER = pattern(FRESH);
+    private static final java.util.regex.Pattern NEGATIVE = pattern(EXCLUDE);
+
+    public record Criteria(List<String> batches, boolean fresher, boolean excludesFreshers) {}
+    public static Criteria criteria(Listing listing) {
+        String text = listing.title() + " " + listing.description();
+        var matches = BATCHES.matcher(text).results().map(java.util.regex.MatchResult::group).distinct().toList();
+        boolean excluded = NEGATIVE.matcher(text).find();
+        return new Criteria(matches, !excluded && FRESHER.matcher(text).find(), excluded);
+    }
+
     public Page page(String type, String keyword, String workplace, int page, boolean admin, boolean oldOnly) {
+        return page(type, keyword, workplace, page, admin, oldOnly, "", false);
+    }
+
+    public Page page(String type, String keyword, String workplace, int page, boolean admin, boolean oldOnly,
+                     String batch, boolean fresher) {
+        if (!batch.isEmpty() && !batch.matches(YEAR)) throw Listing.invalid("Enter a four-digit graduation year.");
+        String text = "(title || ' ' || description)";
+        String filters = batch.isEmpty() ? "" : " and " + text + " ~* :batch";
+        if (fresher) filters += " and " + text + " ~* :fresh and " + text + " !~* :excluded";
         String visibility = admin ? "not hidden" : OPEN;
         String oldFilter = oldOnly && admin ? " and " + oldExpression() : "";
-        var rows = jdbc.sql("select " + COLUMNS + ", " + oldExpression() + " as old from cc_listing where "
-                + visibility + oldFilter
+        var query = jdbc.sql("select " + COLUMNS + ", " + oldExpression() + " as old from cc_listing where "
+                + visibility + oldFilter + filters
                 + " and (:type = '' or type = :type) and (:workplace = '' or workplace = :workplace)"
                 + " and strpos(lower(title || ' ' || company || ' ' || location), lower(:keyword)) > 0"
                 + " order by listed_at desc, id desc limit 25 offset :offset")
             .param("days", oldDays).param("type", type).param("workplace", workplace)
-            .param("keyword", keyword).param("offset", (long) Math.max(0, page) * 24)
-            .query(Listing.class).list();
+            .param("keyword", keyword).param("offset", (long) Math.max(0, page) * 24);
+        if (!batch.isEmpty()) query.param("batch", batchPattern(batch));
+        if (fresher) query.param("fresh", FRESH).param("excluded", EXCLUDE);
+        var rows = query.query(Listing.class).list();
         return new Page(rows.subList(0, Math.min(24, rows.size())), rows.size() > 24);
     }
 
     public java.util.Optional<Listing> find(long id) {
         return jdbc.sql("select " + COLUMNS + ", " + oldExpression() + " as old from cc_listing where id=:id and " + OPEN)
             .param("days", oldDays).param("id", id).query(Listing.class).optional();
+    }
+
+    public List<Listing> similar(Listing role) {
+        // Rank open listings by shared title words, then location and work arrangement.
+        return jdbc.sql("select " + COLUMNS + ", false as old from cc_listing " + """
+                cross join lateral (
+                  select count(distinct word) as overlap_count
+                  from regexp_split_to_table(lower(title), '[^a-z0-9]+') word
+                  where length(word)>1 and word not in ('the','of','and','for','in','to','at','intern','internship','senior','junior','remote','india','ii','iii')
+                    and word = any(regexp_split_to_array(lower(:title), '[^a-z0-9]+'))
+                ) ranking
+                where
+                """ + OPEN + """
+                 and type=:type and id<>:id and overlap_count>0
+                 order by (lower(title)=lower(:title)) desc, overlap_count desc,
+                    (location=:location) desc, (workplace=:workplace) desc, listed_at desc, id desc limit 3
+                """).param("type", role.type()).param("id", role.id()).param("title", role.title())
+            .param("location", role.location()).param("workplace", role.workplace()).query(Listing.class).list();
     }
 
     public Map<String, Object> stats() {
