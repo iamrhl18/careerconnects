@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, LockKeyhole, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import { api, listingsPath, types, workplaces } from './api';
+import { EmployerReview } from './Employers';
 import Pager from './Pager';
 
 const initialDraft = {
@@ -135,6 +136,7 @@ function Dashboard({ auth, onLogout }) {
   const allSelected = Boolean(rows?.items.length && rows.items.every(row => selected.has(row.id)));
   return <main className="shell standalone admin-main">
     <div className="admin-heading"><div><h1>Manage listings</h1><p>Review listings, import from employer boards, and publish new roles.</p></div>
+      <Link className="button secondary" to="/admin/employers">Employers and reports</Link>
       <button className="button secondary" onClick={onLogout}>Sign out</button></div>
     <div className="stats">{[['total', 'Total listings'], ['jobs', 'Jobs'], ['internships', 'Internships'], ['old', 'Old or closed']].map(([key, label]) =>
       <div className="panel stat" key={key}><span>{label}</span><strong>{stats[key] ?? '–'}</strong></div>
@@ -159,7 +161,7 @@ function Dashboard({ auth, onLogout }) {
           <tbody>{rows?.items.map(row => <tr key={row.id}>
             <td><input type="checkbox" aria-label={`Select ${row.title} at ${row.company}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} /></td>
             <td><strong>{row.title}</strong><small>{row.company}</small></td><td>{types[row.type]}</td>
-            <td>{({ MANUAL: 'Manual', GREENHOUSE: 'Greenhouse', LEVER: 'Lever' })[row.source]}</td>
+            <td>{({ EMPLOYER: 'Verified employer', MANUAL: 'Manual', GREENHOUSE: 'Greenhouse', LEVER: 'Lever' })[row.source]}</td>
             <td>{new Date(row.listedAt).toLocaleDateString()}</td><td><span className={'pill ' + (row.old ? 'outdated' : '')}>{row.old ? 'Old / closed' : 'Current'}</span></td>
           </tr>)}</tbody>
         </table>
@@ -249,6 +251,7 @@ export default function Admin() {
   if (!auth) return <Login onLogin={setAuth} />;
   return <Routes>
     <Route index element={<Dashboard auth={auth} onLogout={() => setAuth('')} />} />
+    <Route path="employers" element={<EmployerReview auth={auth}/>} />
     <Route path="new" element={<ListingForm auth={auth} />} />
     <Route path="*" element={<main className="shell standalone"><Link to="/admin">Back to listings</Link></main>} />
   </Routes>;

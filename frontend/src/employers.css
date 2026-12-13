@@ -1,0 +1,25 @@
+﻿.emp { max-width:1020px; display:grid; gap:18px; align-content:start; grid-template-columns:minmax(0,1fr); padding-bottom:50px; overflow-wrap:anywhere }
+.emp h1 { font-size:clamp(2rem,4.2vw,3.3rem); letter-spacing:-.045em }
+.emp h2 { font-size:1.5rem; letter-spacing:-.035em }
+.emp p,.emp small,.emp li { line-height:1.6 }
+.emp small { color:var(--dim); display:block; margin-top:6px }
+.emp .panel { padding:clamp(16px,3vw,32px); border-radius:20px }
+.emp .panel:not(details) { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-content:start }
+.emp-intro { display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:center; margin-top:30px }
+.emp-intro h1 { margin:14px 0 }
+.emp-intro li { margin:12px 0 }
+.emp-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; border:0; margin:12px 0; padding:0; min-width:0 }
+.emp-wide { grid-column:1/-1 }
+.emp label { display:grid; gap:6px; font-weight:700; font-size:.92rem; min-width:0 }
+.emp :is(input,textarea,select) { width:100%; min-width:0; padding:11px; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:10px; font:inherit; font-weight:400 }
+.emp textarea { min-height:165px; line-height:1.5; resize:vertical }
+.emp-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+.emp .button { white-space:normal }
+.emp-row h1 { margin-right:auto }
+.emp summary { cursor:pointer; font-weight:bold; color:var(--accent) }
+.emp-draft { padding:16px; border:1px solid var(--accent); border-radius:12px; margin-top:16px }
+.emp-draft .emp-row { margin-top:10px }
+.emp-verified { padding:4px 8px; background:var(--mint); color:var(--accent); margin-left:8px; border-radius:8px; font-size:.75rem }
+.emp-report { margin-top:22px; font-size:.88rem }
+.emp-report :is(button,a) { border:0; background:none; color:var(--accent); font-weight:700; margin-right:8px; padding:0 }
+@media(max-width:740px) { .emp-fields,.emp-intro { grid-template-columns:minmax(0,1fr) } }

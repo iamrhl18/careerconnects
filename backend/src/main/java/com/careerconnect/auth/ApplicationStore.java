@@ -22,7 +22,7 @@ public class ApplicationStore {
 
     public List<ApplicationItem> forUser(long userId) {
         return jdbc.sql("""
-            select a.id,a.listing_id as "listingId",l.title,l.company,l.location,l.type,l.apply_url as "applyUrl",
+            select a.id,a.listing_id as "listingId",l.title,l.company,l.location,l.type,case when l.hidden or l.closed then '' else l.apply_url end as "applyUrl",
             a.status,a.applied_at as "appliedAt",a.updated_at as "updatedAt",a.notes
             from cc_application a join cc_listing l on l.id=a.listing_id
             where a.user_id=:user order by a.updated_at desc,a.id desc

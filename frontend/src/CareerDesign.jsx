@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowUpRight, BriefcaseBusiness, Github, GraduationCap, Linkedin, MapPin, Menu, Moon, Search, Sun, X } from 'lucide-react';
 
-const sections = [['/', 'Home'], ['/jobs', 'Jobs'], ['/internships', 'Internships'], ['/resume-builder', 'Resume Builder'], ['/prepare', 'Prepare'], ['/blogs', 'Blog']];
+const sections = [['/', 'Home'], ['/jobs', 'Jobs'], ['/internships', 'Internships'], ['/resume-builder', 'Resume Builder'], ['/prepare', 'Prepare'], ['/blogs', 'Blog'], ['/employers', 'For employers']];
 const preference = 'careerconnect-theme';
 
 function getTheme() {

@@ -5,7 +5,7 @@ import { types, workplaces } from './api';
 import './opportunity-cards.css';
 
 const sourceNames = {
-  MANUAL: 'CareerConnect', GREENHOUSE: 'Greenhouse', LEVER: 'Lever',
+  EMPLOYER: 'Verified employer', MANUAL: 'CareerConnect', GREENHOUSE: 'Greenhouse', LEVER: 'Lever',
   ASHBY: 'Ashby', RECRUITEE: 'Recruitee', SMARTRECRUITERS: 'SmartRecruiters',
 };
 
@@ -46,7 +46,7 @@ export function OpportunityCard({ listing, index }) {
         <span className="op-kind">{internship ? <GraduationCap size={15} /> : <BriefcaseBusiness size={14} />}{types[listing.type]}</span>
       </div>
       <div className="op-card-body">
-        <p className="op-company">{listing.company}</p>
+        <p className="op-company">{listing.company}{listing.source === 'EMPLOYER' && <span className="emp-verified">Verified employer</span>}</p>
         <h3>{listing.title}</h3>
         <p className="op-location"><MapPin size={15} aria-hidden="true" />{listing.location || 'Location unspecified'}</p>
         <div className="op-card-bottom">

@@ -28,11 +28,12 @@ public class BearerTokenFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             try {
-                long id = tokens.verify(header.substring(7));
-                var account = accounts.byId(id).orElse(null);
-                if (account != null) {
+                String subject = tokens.verify(header.substring(7));
+                boolean employer = subject.startsWith("employer:");
+                long id = Long.parseLong(employer ? subject.substring(9) : subject);
+                if (employer || accounts.byId(id).isPresent()) {
                     var auth = new UsernamePasswordAuthenticationToken(Long.toString(id), null,
-                        List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                        List.of(new SimpleGrantedAuthority(employer ? "ROLE_EMPLOYER" : "ROLE_USER")));
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             } catch (RuntimeException ignored) {

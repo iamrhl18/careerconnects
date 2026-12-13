@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ExternalLink, GraduationCap, MapPin, Search } from 'lucide-react';
 import { api, listingsPath, types, workplaces } from './api';
 import { articles } from './articles';
+import Employers, { ReportListing } from './Employers';
 import Admin from './Admin';
 import Pager from './Pager';
 import { AuthPage, ProfilePage } from './Account';
@@ -171,7 +172,7 @@ function Detail({ auth }) {
               <div><dt>Location</dt><dd>{listing.location || 'Unspecified'}</dd></div>
               <div><dt>Work arrangement</dt><dd>{workplaces[listing.workplace]}</dd></div>
               {listing.deadline && <div><dt>Apply by</dt><dd>{new Date(listing.deadline + 'T00:00:00').toLocaleDateString()}</dd></div>}
-              <div><dt>Source</dt><dd>{({ LEVER: 'Lever', GREENHOUSE: 'Greenhouse', MANUAL: 'CareerConnect', SMARTRECRUITERS: 'SmartRecruiters', ASHBY: 'Ashby', RECRUITEE: 'Recruitee' })[listing.source] || listing.source}</dd></div>
+              <div><dt>Source</dt><dd>{({ EMPLOYER: 'Verified employer', LEVER: 'Lever', GREENHOUSE: 'Greenhouse', MANUAL: 'CareerConnect', SMARTRECRUITERS: 'SmartRecruiters', ASHBY: 'Ashby', RECRUITEE: 'Recruitee' })[listing.source] || listing.source}</dd></div>
             </dl>
           </div>
           <aside className="detail-aside">
@@ -192,6 +193,7 @@ function Detail({ auth }) {
         </div>
         <h2>About the role</h2>
         <RoleDescription text={listing.description || ''}/>
+        <ReportListing key={listing.id} auth={auth} id={listing.id}/>
       </article>}
     {listing && !!matches.data?.similar?.length && <section className="section">
       <div className="section-heading"><h2>Similar {listing.type === 'JOB' ? 'jobs' : 'internships'}</h2></div>
@@ -251,6 +253,7 @@ function App() {
     <Route path="/blogs" element={<Blog />} /><Route path="/blogs/:slug" element={<Article />} />
     <Route path="/login" element={<AuthPage mode="login" onLogin={login} />} /><Route path="/signup" element={<AuthPage mode="signup" onLogin={login} />} />
     <Route path="/profile" element={<ProfilePage auth={auth} onLogout={logout} onAccount={updateAccount} />} />
+    <Route path="/employers" element={<Employers/>} />
     <Route path="/admin/*" element={<Admin />} /><Route path="*" element={<Missing />} />
   </Routes><CareerFooter /></>;
 }

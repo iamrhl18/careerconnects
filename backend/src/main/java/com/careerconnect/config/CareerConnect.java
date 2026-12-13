@@ -54,6 +54,7 @@ class CareerConnectConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/employer/**").hasRole("EMPLOYER")
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/me/**", "/api/me").hasRole("USER")
                 .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*", "/api/health").permitAll()

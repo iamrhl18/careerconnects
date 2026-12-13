@@ -84,3 +84,13 @@ See `backend/src/main/resources/application.properties` for all backend settings
 - Signup/login and the profile/application tracker use the existing Spring Boot service and PostgreSQL database. A user can add a profile photo by providing an HTTPS photo URL; file uploads and email verification are not included yet. On the listing page, a signed-in user can save a role or mark it as applied. Later application status updates are user-entered because external employer application systems do not report their status back to CareerConnect.
 - User tokens are held in the browser session storage and expire after the configured lifetime. The user can sign out from `/profile`.
 - The blog ships with three guides defined in `frontend/src/articles.js`.
+
+## Employer portal
+
+- Employers register at `/employers` with an email and password, then submit the company form. A separate employer session is kept in the current browser tab. Applicants and recruiters may use the same email with separate accounts.
+- Review submissions at `/admin/employers` or use **Employers and reports** on the admin dashboard. Domain matching does not verify email ownership. Independently confirm the recruiter through an official company contact before approving. Review duplicate warnings. Only one approved or suspended account is allowed per domain.
+- Reject with a reason to allow corrections. Suspending an employer immediately closes its listings. Return a suspended profile to review before approving it again. Changes to an approved profile also close existing listings and require another review. Reapproval leaves listings closed until explicitly republished.
+- Only approved employers can create or change their own listings. The application URL must use HTTPS and the company website domain or a subdomain. Applications remain on the employer site. Deleting a listing hides it while retaining tracking history.
+- **Draft with AI** uses the existing server-side Groq configuration and a shared rate limit. It uses company name and job facts, omitting recruiter contact details. Employers can edit or discard the result before publishing. The template works without Groq.
+- Signed-in candidates can report a listing once. Resolving a report clears it from the queue. Use the admin listing dashboard to remove a job or suspend the employer separately.
+- Flyway applies V4 automatically. No additional environment variables are required. Status updates appear in the dashboard. This release does not send verification or notification emails.

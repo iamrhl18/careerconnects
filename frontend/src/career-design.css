@@ -154,7 +154,7 @@
 .cc-social a, .cc-footer-bottom a { display: inline-flex; align-items: center; gap: 6px; }
 .cc-footer-bottom { justify-content: space-between; padding: 15px 0; border-top: 1px solid #5b3a4d; color: #e4c8d5; font-size: .83rem; }
 
-@media (max-width: 1140px) {
+@media (max-width: 1260px) {
   .cc-nav { display: none; }
   .cc-menu-toggle { display: inline-grid; }
   .cc-nav.is-open { display: grid; position: absolute; top: calc(100% + 8px); right: 0; width: min(250px, 100%); background: var(--surface); border-radius: 14px; box-shadow: 0 12px 30px var(--shadow); }

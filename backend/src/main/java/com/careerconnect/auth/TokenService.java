@@ -29,8 +29,14 @@ public class TokenService {
             .signWith(key).compact();
     }
 
-    public long verify(String token) {
+    public String issueEmployer(long id) {
+        Instant now = Instant.now();
+        return Jwts.builder().subject("employer:" + id).issuedAt(Date.from(now))
+            .expiration(Date.from(now.plusSeconds(lifetimeHours * 3600))).signWith(key).compact();
+    }
+
+    public String verify(String token) {
         Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-        return Long.parseLong(claims.getSubject());
+        return claims.getSubject();
     }
 }
