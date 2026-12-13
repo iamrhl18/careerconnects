@@ -11,6 +11,7 @@ import './style.css';
 import { OpportunityCard, OpportunitySwitch } from './OpportunityCards';
 import { CareerArtwork, CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
 import './career-design.css';
+import { ListingTools, RecentlyViewed } from './ListingTools';
 import ResumeBuilder from './ResumeBuilder';
 
 function useData(path) {
@@ -95,6 +96,7 @@ function Home() {
   return <main className="shell cc-home">
     <Hero /><Pathways />
     <HomeOpportunities />
+    <RecentlyViewed />
     <section className="section"><div className="section-heading"><h2>Career advice</h2><Link to="/blogs">Visit the blog <ArrowRight size={17} /></Link></div><ArticleCards /></section>
   </main>;
 }
@@ -115,6 +117,7 @@ function Browse({ type }) {
     </SearchBar>
     <div className="browse-results"><ListingResults request={request} /></div>
     <Pager page={page} hasMore={request.data?.hasMore} onPage={value => setParams({ q: keyword, workplace, page: value })} />
+    <RecentlyViewed type={type} />
   </main>;
 }
 
@@ -157,6 +160,7 @@ function Detail({ auth }) {
             {tracking && <p className="notice" role="status">{tracking}</p>}
             {trackingError && <p className="error" role="alert">{trackingError}</p>}
           </div> : <p className="track-hint"><Link to="/login">Sign in</Link> to save this listing and track your application.</p>}
+          <ListingTools key={listing.id} listing={listing}/>
         </aside>
       </div>}
   </main>;

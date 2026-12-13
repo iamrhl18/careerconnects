@@ -1,0 +1,13 @@
+﻿.recent-listings .section-heading { flex-wrap:wrap; gap:12px }
+.recent-listings button, .share-actions :is(a,button) { background:none; color:var(--accent); border:0; font-size:.88rem; font-weight:700; padding:6px 0 }
+.recent-listings button:hover, .share-actions :is(a,button):hover { text-decoration:underline }
+.recent-listings > div:last-child { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px }
+.recent-listings > div:last-child a { display:grid; align-content:start; gap:5px; padding:18px; background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow-wrap:anywhere; color:var(--dim) }
+.recent-listings > div:last-child a:hover { border-color:var(--accent) }
+.recent-listings strong { color:var(--ink); font-size:1.12rem }
+.recent-listings small { color:var(--accent); font-weight:bold }
+.listing-tools { display:grid; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--line) }
+.listing-tools .button { margin-bottom:8px }
+.share-actions, .share-actions :is(a,button) { display:flex; align-items:center; gap:6px }
+.share-actions { flex-wrap:wrap; column-gap:14px }
+.listing-tools input { width:100%; min-width:0 }
