@@ -1,8 +1,9 @@
-﻿import React from 'react';
+import React from 'react';
 import SkillList from './SkillList';
 
 const schemas = {
   Education: ['Degree or class', 'School or college', 'Percentage or CGPA', 'Year', 'Date', 'Details', 'Achievements'],
+  Projects: ['Project title', 'Technologies', 'Start date', 'End date', 'Details'],
   Experience: ['Role', 'Company', 'Start date', 'End date', 'Details'],
   Achievements: ['Achievement', 'Date', 'Details']
 };
@@ -11,7 +12,11 @@ export function newSection(title) {
   return { title, kind: schemas[title] || title === 'Skills' ? title : 'Text', body: '', entries: [{}] };
 }
 
-export function migrate(section) {
+export function migrate(section, version) {
+  if (version !== 3 && section.title === 'Projects' && (!section.kind || section.kind === 'Text')) {
+    const [title, ...notes] = section.body.split('\n');
+    return { ...newSection('Projects'), entries: [{ 'Project title': title, Details: notes.join('\n') }] };
+  }
   const base = newSection(section.title);
   if (section.kind) return section;
   if (!schemas[section.title]) return { ...base, body: section.body };
@@ -28,7 +33,7 @@ export function Entries({ section, change }) {
   function edit(i, patch) {
     change({ entries: entries.map((row, j) => i === j ? { ...row, ...patch } : row) });
   }
-  const label = { Education: 'education', Experience: 'experience', Achievements: 'achievement' }[kind];
+  const label = { Education: 'education', Experience: 'experience', Projects: 'project', Achievements: 'achievement' }[kind];
   return <>
     {entries.map((row, i) => <fieldset key={i}>
       <legend>{kind} {i + 1}</legend>
@@ -37,11 +42,12 @@ export function Entries({ section, change }) {
         const date = name.toLowerCase().endsWith('date');
         return <React.Fragment key={name}>
           <label>{name}<Control type={date ? 'date' : undefined} value={row[name] || ''}
+            placeholder={name === 'Details' ? 'One bullet per line' : undefined}
             min={name === 'End date' ? row['Start date'] : undefined}
             disabled={name === 'End date' && row.current}
             onChange={e => edit(i, { [name]: e.target.value })}/></label>
           {name === 'End date' && <label><input type="checkbox" checked={!!row.current}
-            onChange={e => edit(i, { current: e.target.checked, 'End date': '' })}/> Currently working here</label>}
+            onChange={e => edit(i, { current: e.target.checked, 'End date': '' })}/> {kind === 'Projects' ? 'Ongoing project' : 'Currently working here'}</label>}
         </React.Fragment>;
       })}
       {entries.length > 1 && <button onClick={() => {
@@ -52,9 +58,9 @@ export function Entries({ section, change }) {
   </>;
 }
 
-const join = (...parts) => parts.filter(Boolean).join(' · ');
-const format = date => date && new Date(date + 'T00:00:00').toLocaleDateString('en-GB', {
-  day: 'numeric', month: 'short', year: 'numeric'
+const join = (...parts) => parts.filter(Boolean).join(' \u00b7 ');
+const format = date => date && new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+  month: 'short', year: 'numeric'
 });
 
 export function SectionPreview({ section }) {
@@ -65,12 +71,19 @@ export function SectionPreview({ section }) {
     {title.trim() && <h3>{title}</h3>}
     {body.trim() && <p>{kind === 'Skills' ? skillsText(body) : body}</p>}
     {rows.map((row, i) => {
-      const heading = join(row['Degree or class'], row['School or college'], row.Role, row.Company, row.Achievement);
-      const dates = [format(row['Start date']), row.current ? 'Present' : format(row['End date'])].filter(Boolean).join(' – ');
+      const school = row['School or college'];
+      const heading = school || row['Degree or class'] || row.Role || row['Project title'] || row.Achievement;
+      const subtitle = join(school && row['Degree or class'], row['Percentage or CGPA'], row.Company);
+      const period = [format(row['Start date']), row.current ? 'Present' : format(row['End date'])].filter(Boolean).join(' \u2013 ');
+      const bullets = [row.Details, row.Achievements].filter(Boolean).join('\n').split('\n')
+        .map(line => line.trim().replace(/^[-*\u2022]\s+/, '')).filter(Boolean);
       return <div className="resume-entry" key={i}>
-        {heading && <strong>{heading}</strong>}
-        <div>{join(row['Percentage or CGPA'], row.Year, format(row.Date), dates)}</div>
-        <p>{[row.Details, row.Achievements].filter(Boolean).join('\n')}</p>
+        <div className="resume-row">
+          <div><strong>{heading}</strong>{row.Technologies && <em>{heading && ' | '}{row.Technologies}</em>}</div>
+          <span>{join(row.Year, format(row.Date), period)}</span>
+        </div>
+        {subtitle && <em>{subtitle}</em>}
+        {!!bullets.length && <ul>{bullets.map((line, j) => <li key={j}>{line}</li>)}</ul>}
       </div>;
     })}
   </section>;

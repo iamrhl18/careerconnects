@@ -1,4 +1,4 @@
-﻿.resume-builder { width:min(1160px,94%); margin:44px auto; color:var(--ink) }
+.resume-builder { width:min(1160px,94%); margin:44px auto; color:var(--ink) }
 .resume-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px }
 .resume-builder h1, .resume-builder h2 { margin-right:auto; font-size:1.2rem; letter-spacing:-.03em }
 .resume-builder h1 { font-size:clamp(2rem,4vw,3rem) }
@@ -19,21 +19,39 @@
 @media screen and (max-width:800px) {
   .resume-layout { grid-template-columns:100%; gap:24px }
 }
-.resume-sheet { background:white; color:#19202a; padding:8%; min-height: min(90vw,900px); font:15px/1.5 Arial,sans-serif; overflow-wrap:anywhere }
-.resume-sheet h2, .resume-sheet h3 { font-family:inherit; color:#962442; letter-spacing:normal; font-size:2em; line-height:1.18 }
-.resume-sheet h3 { margin:1.4em 0 .35em; font-size:1em; text-transform:uppercase; letter-spacing:.08em; break-after:avoid }
-.resume-identity { border-bottom:2px solid; padding-bottom:1em; margin-bottom:1em; break-inside:avoid }
-.resume-identity div { margin-top:.4em; font-size:.92em }
+.resume-sheet {
+  background:#fff; color:#101010; padding:5% 5.5%; aspect-ratio:210/297;
+  font:clamp(13px,1.07vw,15px)/1.23 "Times New Roman", Times, serif;
+  overflow-wrap:anywhere; color-scheme:light;
+}
+.resume-sheet :is(h2,h3) { font-family:inherit; color:inherit; letter-spacing:normal; margin:0; line-height:1.1 }
+.resume-sheet h2 { font-size:2.25em; font-weight:bold }
+.resume-sheet h3 {
+  margin:.78em 0 .28em; font-size:1.18em; font-variant:small-caps; font-weight:normal;
+  border-bottom:1px solid currentColor; padding-bottom:.07em; break-after:avoid;
+}
+.resume-identity { text-align:center; margin-bottom:.65em; break-inside:avoid }
+.resume-contact { font-size:.94em; margin-top:.2em }
+.resume-contact span + span::before { content:" | "; white-space:pre }
+.resume-sheet .resume-contact a { color:#123f78; text-decoration:underline; text-underline-offset:2px }
 .resume-sheet p { white-space:pre-wrap; color:inherit; orphans:2; widows:2 }
-.resume-sheet.Classic { font-family:Georgia,serif }
-.Classic .resume-identity { text-align:center }
-.resume-sheet.Classic :is(h2,h3) { color:#111 }
+.resume-sheet section > p, .resume-entry { margin:0 0 .42em 1.8% }
+.resume-row { display:flex; justify-content:space-between; gap:.8em; break-after:avoid }
+.resume-row span { text-align:right; flex-shrink:0; max-width:47%; font-size:.96em }
+.resume-entry > em { display:block; font-size:.97em; break-after:avoid }
+.resume-entry ul { padding-left:1.65em; margin:.18em 0 0 }
+.resume-entry li { margin:.06em 0; break-inside:avoid }
+.resume-sheet.Modern { font-family:Arial,sans-serif; line-height:1.35 }
+.resume-sheet.Modern :is(h2,h3) { color:#123f78; font-weight:bold; font-variant:normal }
+.Modern .resume-identity { text-align:left }
+.resume-sheet.Classic { font-family:Georgia,serif; line-height:1.4 }
+.resume-sheet.Classic h3 { font-weight:bold; border:none; font-variant:normal }
 @media print {
   html:has(.resume-builder), body:has(.resume-builder) { background:white; color-scheme:light }
   #root:has(.resume-builder) > :not(.resume-builder),
   .resume-builder > :not(.resume-layout), .resume-editor, .resume-preview > .resume-bar { display:none !important }
   .resume-builder, .resume-layout, .resume-sheet { display:block; width:100%; padding:0; margin:0; min-height:0 }
-  .resume-sheet { font-size:11pt }
+  .resume-sheet { font-size:11pt; aspect-ratio:auto }
 }
 
 .resume-editor { margin:0; min-inline-size:0 }
@@ -42,7 +60,7 @@
 .resume-editor input[type=checkbox] { display:inline; width:auto; accent-color:var(--action) }
 .resume-editor select { padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink) }
 .resume-block > .resume-bar { margin-top:12px }
-.resume-entry { margin-bottom:.8em }
+
 .resume-entry strong { break-after:avoid }
 .skill-list > div { display:flex; align-items:center; gap:8px; margin:6px 0 }
 .skill-list input { min-width:0; flex:1 }

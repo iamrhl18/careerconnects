@@ -5,9 +5,9 @@ import { Sparkles, FileDown, Save } from 'lucide-react';
 import './resume.css';
 
 const key = 'careerconnect.resume.v1';
-const fields = ['Full name', 'Target role', 'Email', 'Phone', 'Location', 'Portfolio or LinkedIn', 'Summary'];
+const fields = ['Full name', 'Target role', 'Email', 'Phone', 'Location', 'Portfolio or LinkedIn', 'GitHub', 'Summary'];
 const initial = {
-  template: 'Modern',
+  template: 'Jake',
   personal: {},
   sections: ['Education', 'Experience', 'Projects', 'Skills', 'Achievements'].map(newSection)
 };
@@ -15,25 +15,35 @@ const initial = {
 function loadDraft() {
   try {
     const data = JSON.parse(localStorage.getItem(key));
-    if (data && ['Modern', 'Classic'].includes(data.template) &&
+    if (data && ['Jake', 'Modern', 'Classic'].includes(data.template) &&
         fields.every(field => typeof (data.personal[field] ?? '') === 'string') &&
         Array.isArray(data.sections) && data.sections.every(section =>
           typeof section.title === 'string' && typeof section.body === 'string')) {
-      const sections = data.sections.map(migrate);
+      const sections = data.sections.map(section => migrate(section, data.version));
       if (!data.version && !sections.some(item => item.kind === 'Achievements')) sections.push(newSection('Achievements'));
-      return { ...data, sections };
+      return { ...data, template: data.version === 3 ? data.template : 'Jake', sections };
     }
   } catch { /* Storage may be unavailable in private browsing. */ }
   return initial;
 }
 
 function Preview({ personal, sections, template }) {
-  const contact = fields.slice(2, 6).map(field => personal[field]?.trim()).filter(Boolean);
+  const contact = ['Phone', 'Email', 'Location', 'Portfolio or LinkedIn', 'GitHub'].map(field => {
+    const value = personal[field]?.trim();
+    if (!value) return null;
+    let href;
+    if (field === 'Email') href = 'mailto:' + value;
+    if (field === 'GitHub' || field === 'Portfolio or LinkedIn') {
+      const url = /^https?:\/\//i.test(value) ? value : 'https://' + value;
+      if (URL.canParse(url)) href = url;
+    }
+    return <span key={field}>{href ? <a href={href}>{value}</a> : value}</span>;
+  });
   return <article className={'resume-sheet ' + template} aria-label="Resume preview">
     <div className="resume-identity">
       <h2>{personal['Full name'] || 'Your name'}</h2>
       <strong>{personal['Target role']}</strong>
-      <div>{contact.join('  ·  ')}</div>
+      <div className="resume-contact">{contact}</div>
     </div>
     {personal.Summary?.trim() && <p>{personal.Summary}</p>}
     {sections.map((section, i) => <SectionPreview key={i} section={section}/>)}
@@ -112,7 +122,7 @@ export default function ResumeBuilder({ auth }) {
         setDraft(initial);
         setSuggestion('');
         setNotice('');
-      } else localStorage.setItem(key, JSON.stringify({ ...draft, version: 2 }));
+      } else localStorage.setItem(key, JSON.stringify({ ...draft, version: 3 }));
       setMessage(clear ? 'Draft cleared.' : 'Saved in this browser.');
     } catch {
       setMessage('Browser storage unavailable. Export your work before leaving.');
@@ -181,14 +191,14 @@ export default function ResumeBuilder({ auth }) {
         </div>)}
         <select aria-label="Add section" value="" onChange={e => update({ sections: [...sections, newSection(e.target.value)] })}>
           <option value="" disabled>+ Add section</option>
-          {['New section', 'Education', 'Experience', 'Skills', 'Achievements'].filter(name =>
+          {['New section', 'Education', 'Experience', 'Projects', 'Skills', 'Achievements'].filter(name =>
             name !== 'Skills' || !sections.some(item => item.kind === name)).map(name => <option key={name}>{name}</option>)}
         </select>
       </fieldset>
       <div className="resume-preview">
         <div className="resume-bar"><h2>Live preview</h2>
-          {['Modern', 'Classic'].map(name => <button key={name} aria-pressed={template === name}
-            onClick={() => update({ template: name })}>{name}</button>)}
+          {['Jake', 'Modern', 'Classic'].map(name => <button key={name} aria-pressed={template === name}
+            onClick={() => update({ template: name })}>{name === 'Jake' ? 'Jake Fresher' : name}</button>)}
         </div>
         <Preview {...draft}/>
       </div>
