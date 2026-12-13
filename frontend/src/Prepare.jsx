@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Bookmark, Check, ChevronDown, GitFork, BookOpen, Circle, Trophy } from 'lucide-react';
 import { paths, questions } from './prepareData';
 import './prepare.css';
+import { Dsa, Companies } from './Study';
 import Aptitude from './Aptitude';
 
 const storage = 'careerconnect.prepare.v1';
@@ -124,8 +125,10 @@ export default function Prepare() {
   const [progress, setProgress] = useState(readProgress);
   const [failed, setFailed] = useState(false);
   const path = params.get('path');
-  const quiz = params.get('test') === 'aptitude';
-  const roadmap = !quiz && Object.hasOwn(paths, path);
+  const dsa = params.get('study') === 'dsa';
+  const companies = params.get('study') === 'companies';
+  const quiz = !dsa && !companies && params.get('test') === 'aptitude';
+  const roadmap = !dsa && !companies && !quiz && Object.hasOwn(paths, path);
   function save(change) {
     const updated = { ...progress, ...change };
     setProgress(updated);
@@ -134,15 +137,17 @@ export default function Prepare() {
   }
   return <main className="shell standalone prep">
     <p className="eyebrow">Placement preparation</p>
-    <h1>{quiz ? 'Aptitude tests' : roadmap ? 'Career roadmaps' : 'Interview practice'}</h1>
-    <p>{quiz ? 'Practice under time pressure and review every answer.' : roadmap ? 'Select a step to see its task. Follow each branch at your own pace.' : 'Try answering out loud before opening the answer.'}</p>
+    <h1>{dsa ? 'DSA practice' : companies ? 'Company preparation' : quiz ? 'Aptitude tests' : roadmap ? 'Career roadmaps' : 'Interview practice'}</h1>
+    <p>{dsa ? 'Try a problem, compare your approach with the solution and mark it solved when ready.' : companies ? 'Choose a company and track your preparation checklist.' : quiz ? 'Practice under time pressure and review every answer.' : roadmap ? 'Select a step to see its task. Follow each branch at your own pace.' : 'Try answering out loud before opening the answer.'}</p>
     <nav aria-label="Preparation tools">
-      <Link aria-current={!quiz && !roadmap ? 'page' : undefined} to="/prepare"><BookOpen size={17}/>Interview questions</Link>
+      <Link aria-current={!companies && !dsa && !quiz && !roadmap ? 'page' : undefined} to="/prepare"><BookOpen size={17}/>Interview questions</Link>
       <Link aria-current={roadmap ? 'page' : undefined} to={roadmap ? '/prepare?path=' + path : '/prepare?path=frontend'}><GitFork size={17}/>Roadmaps</Link>
       <Link aria-current={quiz ? 'page' : undefined} to="/prepare?test=aptitude">Aptitude tests</Link>
+      <Link aria-current={dsa ? 'page' : undefined} to="/prepare?study=dsa">DSA practice</Link>
+      <Link aria-current={companies ? 'page' : undefined} to="/prepare?study=companies">Companies</Link>
     </nav>
     {!quiz && <small role="status">{failed ? 'Storage unavailable. Changes will last only while this page stays open.' : 'Progress and bookmarks are saved in this browser.'}</small>}
-    {quiz ? <Aptitude/> : roadmap ? <>
+    {dsa ? <Dsa progress={progress} save={save}/> : companies ? <Companies progress={progress} save={save}/> : quiz ? <Aptitude/> : roadmap ? <>
       <div className="prep-paths">{Object.entries(paths).map(([id, item]) =>
         <Link key={id} aria-current={id === path ? 'page' : undefined} to={'/prepare?path=' + id}>{item.name}</Link>)}</div>
       <Tree key={path} path={path} progress={progress} save={save}/>

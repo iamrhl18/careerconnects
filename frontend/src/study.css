@@ -1,0 +1,28 @@
+﻿.study-layout { display:grid; grid-template-columns:minmax(225px, 30%) minmax(0,1fr); align-items:start; gap:16px; margin-top:18px }
+.study-mobile { display:none }
+.study-list { display:grid; gap:8px; max-height: min(76vh,800px); overflow:auto; padding:5px }
+.study-list button,.study-mobile,.study-problem textarea { border-radius:12px; padding:13px; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); text-align:left }
+.study-list button { font-weight:700 }
+.study-list small { display:block; font-weight:500 }
+.study-list [aria-pressed=true],.study-list button:hover { background:var(--mint); border-color:var(--accent) }
+.study-row,.study-step { display:flex; justify-content:space-between; gap:16px; align-items:center }
+.study-problem { gap:12px; grid-template-columns:minmax(0,1fr) }
+.study-problem textarea,.study-problem pre,.study-problem code { display:block; padding:14px; font: .94rem/1.55 Consolas,monospace; background:var(--paper); border-radius:10px; overflow:auto }
+.study-problem code { white-space:pre-wrap; overflow-wrap:anywhere }
+.study-problem textarea { width:100%; resize:vertical; margin-top:6px }
+.study-problem summary { padding:10px 0; cursor:pointer; font-weight:700; color:var(--accent) }
+.study-guide { margin-top:20px; gap:12px }
+.study-guide .prep-meter { margin:5px 0 }
+.study-step { border-top:1px solid var(--line); padding:14px 0 4px }
+.study-step label { display:flex; align-items:flex-start; gap:12px; cursor:pointer; line-height:1.5 }
+.study-step input { width:18px; height:18px; flex-shrink:0; accent-color:var(--action) }
+.study-step a { flex-shrink:0; font-size:.92rem }
+.study-guide a:hover { text-decoration:underline }
+@media(max-width:760px) {
+  .study-layout { grid-template-columns:100% }
+  .study-list { display:none }
+  .study-mobile { display:block; width:100% }
+  .study-step { flex-direction:column; align-items:start; gap:8px }
+  .study-step a { margin-left:36px }
+  .study-problem,.study-guide { padding:15px }
+}
