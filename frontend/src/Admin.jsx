@@ -3,6 +3,7 @@ import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, LockKeyhole, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import { api, listingsPath, types, workplaces } from './api';
 import { EmployerReview } from './Employers';
+import { Summary, sourceNames } from './Workspace';
 import Pager from './Pager';
 
 const initialDraft = {
@@ -135,12 +136,11 @@ function Dashboard({ auth, onLogout }) {
 
   const allSelected = Boolean(rows?.items.length && rows.items.every(row => selected.has(row.id)));
   return <main className="shell standalone admin-main">
-    <div className="admin-heading"><div><h1>Manage listings</h1><p>Review listings, import from employer boards, and publish new roles.</p></div>
+    <div className="admin-heading workspace-banner"><div><p className="eyebrow">Administration</p><h1>Manage listings</h1><p>Review listings, import from employer boards, and publish new roles.</p></div>
       <Link className="button secondary" to="/admin/employers">Employers and reports</Link>
       <button className="button secondary" onClick={onLogout}>Sign out</button></div>
-    <div className="stats">{[['total', 'Total listings'], ['jobs', 'Jobs'], ['internships', 'Internships'], ['old', 'Old or closed']].map(([key, label]) =>
-      <div className="panel stat" key={key}><span>{label}</span><strong>{stats[key] ?? '–'}</strong></div>
-    )}</div>
+    <Summary values={Object.entries({total:'Total listings',jobs:'Jobs',internships:'Internships',old:'Old or closed'})
+      .map(([key,label]) => [key,stats[key],label])}/>
     {error && <p className="error" role="alert">{error}</p>}{notice && <p className="notice" role="status">{notice}</p>}
     <section className="panel dashboard">
       <div className="toolbar"><h2>Listings</h2><div className="actions">
@@ -149,7 +149,7 @@ function Dashboard({ auth, onLogout }) {
       </div></div>
       {sync?.boards.length > 0 && <div className="sync-status" role="status">
         <strong>{sync.message}</strong>
-        <ul>{sync.boards.map(board => <li key={board.source + board.company}>{board.company} ({board.source === 'LEVER' ? 'Lever' : 'Greenhouse'}) — {board.error || `${board.processed} listings processed`}</li>)}</ul>
+        <ul>{sync.boards.map(board => <li key={board.source + board.company}>{board.company} ({sourceNames[board.source] || board.source}) — {board.error || `${board.processed} listings processed`}</li>)}</ul>
       </div>}
       <div className="filters">
         <input type="search" aria-label="Filter listings" placeholder="Search listings" value={query} onChange={event => updateFilters(() => { setPage(0); setQuery(event.target.value); })} />
@@ -160,9 +160,9 @@ function Dashboard({ auth, onLogout }) {
         <table><thead><tr><th><input type="checkbox" aria-label="Select all listings on this page" checked={allSelected} disabled={!rows?.items.length} onChange={() => setSelected(allSelected ? new Set() : new Set(rows.items.map(row => row.id)))} /></th><th>Role</th><th>Type</th><th>Source</th><th>Listed</th><th>Status</th></tr></thead>
           <tbody>{rows?.items.map(row => <tr key={row.id}>
             <td><input type="checkbox" aria-label={`Select ${row.title} at ${row.company}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} /></td>
-            <td><strong>{row.title}</strong><small>{row.company}</small></td><td>{types[row.type]}</td>
-            <td>{({ EMPLOYER: 'Verified employer', MANUAL: 'Manual', GREENHOUSE: 'Greenhouse', LEVER: 'Lever' })[row.source]}</td>
-            <td>{new Date(row.listedAt).toLocaleDateString()}</td><td><span className={'pill ' + (row.old ? 'outdated' : '')}>{row.old ? 'Old / closed' : 'Current'}</span></td>
+            <td><strong>{row.title}</strong><small>{row.company}</small></td><td data-label="Type">{types[row.type]}</td>
+            <td data-label="Source">{row.source === 'MANUAL' ? 'Manual' : sourceNames[row.source] || row.source}</td>
+            <td data-label="Listed">{new Date(row.listedAt).toLocaleDateString()}</td><td data-label="Status"><span className={'pill ' + (row.old ? 'outdated' : '')}>{row.old ? 'Old / closed' : 'Current'}</span></td>
           </tr>)}</tbody>
         </table>
         {!rows && <div className="state" role="status">{error ? 'Listings could not be loaded.' : 'Loading listings…'}</div>}
@@ -218,7 +218,7 @@ function ListingForm({ auth }) {
   const input = key => ({ value: draft[key], onChange: event => setDraft(previous => ({ ...previous, [key]: event.target.value })) });
   return <main className="shell standalone admin-main">
     <Link className="back" to="/admin"><ArrowLeft size={17} /> Back to listings</Link>
-    <div className="admin-heading"><div><h1>Add a listing</h1><p>Paste a job post to prefill the form, or enter the details yourself.</p></div></div>
+    <div className="admin-heading workspace-banner"><div><p className="eyebrow">Administration</p><h1>Add a listing</h1><p>Paste a job post to prefill the form, or enter the details yourself.</p></div></div>
     <div className="form-layout">
       <section className="panel assistant-panel">
         <span className="tile-icon lavender"><Sparkles size={22} /></span>

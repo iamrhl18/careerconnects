@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BriefcaseBusiness, CircleUserRound, LogOut, Save } from 'lucide-react';
+import { Summary, FilterBar } from './Workspace';
 import SkillList from './SkillList';
 import { api } from './api';
 
@@ -54,7 +55,12 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [reload, setReload] = useState(0);
+  const [filter, setFilter] = useState('');
+  const [query, setQuery] = useState('');
+  const [changing, setChanging] = useState(false);
+  const visible = applications.filter(item => (!filter || filter === item.status) &&
+    [item.title, item.company, item.location].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const count = status => applications.filter(item => item.status === status).length;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -69,7 +75,7 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
       setApplications(tracked);
     }).catch(failure => { if (!controller.signal.aborted) setError(failure.message); });
     return () => controller.abort();
-  }, [auth, navigate, reload]);
+  }, [auth?.token, navigate]);
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -83,23 +89,27 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
   }
 
   async function updateStatus(listingId, status) {
+    setChanging(true);
     setError(''); setNotice('');
     try {
       await api(`/me/applications/${listingId}/status`, { auth: 'Bearer ' + auth.token, body: { status } });
       setNotice('Application status updated.');
-      setReload(value => value + 1);
+      setApplications(rows => rows.map(item => item.listingId === listingId ? { ...item, status } : item));
     } catch (failure) { setError(failure.message); }
+    finally { setChanging(false); }
   }
 
   if (!auth) return null;
   return <main className="shell standalone profile-page">
-    <div className="admin-heading profile-heading">
+    <div className="admin-heading profile-heading workspace-banner">
       <div className="profile-identity">
         {account?.photoUrl ? <img className="profile-avatar" src={account.photoUrl} alt="Profile" /> : <span className="profile-avatar avatar-initial">{account?.fullName?.charAt(0)?.toUpperCase() || 'C'}</span>}
         <div><p className="eyebrow">Your CareerConnect account</p><h1>{account?.fullName || 'My profile'}</h1><p>{account?.email}</p></div>
       </div>
-      <button className="button secondary" onClick={onLogout}><LogOut size={16} /> Sign out</button>
+      <div className="actions"><Link className="button primary" to="/resume-builder">Build resume <ArrowRight size={16}/></Link><button className="button secondary" onClick={onLogout}><LogOut size={16} /> Sign out</button></div>
     </div>
+    {account && <Summary values={['SAVED','APPLIED','INTERVIEW','OFFER'].map((status, i) =>
+      [['Saved','Applied','Interviews','Offers'][i], count(status)])}/>}
     {error && <p className="error" role="alert">{error}</p>}{notice && <p className="notice" role="status">{notice}</p>}
     <div className="profile-layout">
       <form className="panel profile-form" onSubmit={saveProfile}>
@@ -116,10 +126,11 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
       </form>
       <section className="panel application-panel">
         <div className="section-heading"><div><h2>My job tracker</h2><p>{applications.length} tracked listing{applications.length === 1 ? '' : 's'}</p></div><BriefcaseBusiness size={21} /></div>
-        {!applications.length ? <div className="state"><strong>Your tracker is empty</strong><p>Save a listing from its detail page to track your progress.</p><Link className="button secondary" to="/jobs">Explore jobs <ArrowRight size={16} /></Link></div> :
-          <div className="tracked-list">{applications.map(item => <article className="tracked-card" key={item.id}>
-            <div className="tracked-title"><div><Link to={`/${item.type === 'INTERNSHIP' ? 'internships' : 'jobs'}/${item.listingId}`}><strong>{item.title}</strong></Link><small>{item.company}{item.location ? ` · ${item.location}` : ''}</small></div><span className="pill">{applicationStatuses[item.status] || item.status}</span></div>
-            <div className="tracked-actions"><label>Update status<select value={item.status} onChange={e => updateStatus(item.listingId, e.target.value)}>{Object.entries(applicationStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {applications.length > 0 && <FilterBar label="tracker" options={applicationStatuses} value={filter} change={setFilter} text={query} search={setQuery}/>}
+        {!account ? <p role="status">{error ? 'Tracker unavailable' : 'Loading tracker...'}</p> : !applications.length ? <div className="state"><strong>Your tracker is empty</strong><p>Save a listing from its detail page to track your progress.</p><Link className="button secondary" to="/jobs">Explore jobs <ArrowRight size={16} /></Link></div> :
+          !visible.length ? <p className="state">No tracked roles match your filters.</p> : <div className="tracked-list">{visible.map(item => <article className="tracked-card" key={item.id}>
+            <div className="tracked-title"><div><Link to={`/${item.type === 'INTERNSHIP' ? 'internships' : 'jobs'}/${item.listingId}`}><strong>{item.title}</strong></Link><small>{item.company}{item.location ? ` · ${item.location}` : ''}</small></div><span className="pill" data-status={item.status}>{applicationStatuses[item.status] || item.status}</span></div>
+            <div className="tracked-actions"><label>Update status<select disabled={changing} value={item.status} onChange={e => updateStatus(item.listingId, e.target.value)}>{Object.entries(applicationStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               {item.applyUrl && <a className="button secondary" href={item.applyUrl} target="_blank" rel="noopener noreferrer">Open application</a>}
             </div>
           </article>)}</div>}

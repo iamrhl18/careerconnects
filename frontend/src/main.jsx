@@ -21,6 +21,8 @@ import ResumeBuilder from './ResumeBuilder';
 import './discovery.css';
 import { Loading, PrepGrid, Statistics } from './HomeExtras';
 import './motion.css';
+import { RoleFacts } from './Workspace';
+import './workspace.css';
 
 // Only keep recent public result pages in memory while fetching fresh listings.
 const pages = new Map();
@@ -158,6 +160,8 @@ function Detail({ auth }) {
   const [tracking, setTracking] = useState('');
   const [trackingError, setTrackingError] = useState('');
   const tracker = React.useContext(Tracker);
+  const updating = tracking === 'SAVED' || tracking === 'APPLIED';
+  useEffect(() => { setTracking(''); setTrackingError(''); }, [id]);
   async function track(status) {
     setTracking(status); setTrackingError('');
     try {
@@ -176,19 +180,14 @@ function Detail({ auth }) {
         <div className="detail-layout">
           <div>
             <PageIntro title={listing.title} description={listing.company}><span className="pill">{types[listing.type]}</span></PageIntro>
-            <dl className="role-facts">
-              <div><dt>Location</dt><dd>{listing.location || 'Unspecified'}</dd></div>
-              <div><dt>Work arrangement</dt><dd>{workplaces[listing.workplace]}</dd></div>
-              {listing.deadline && <div><dt>Apply by</dt><dd>{new Date(listing.deadline + 'T00:00:00').toLocaleDateString()}</dd></div>}
-              <div><dt>Source</dt><dd>{({ EMPLOYER: 'Verified employer', LEVER: 'Lever', GREENHOUSE: 'Greenhouse', MANUAL: 'CareerConnect', SMARTRECRUITERS: 'SmartRecruiters', ASHBY: 'Ashby', RECRUITEE: 'Recruitee' })[listing.source] || listing.source}</dd></div>
-            </dl>
+            <RoleFacts listing={listing}/>
           </div>
           <aside className="detail-aside">
             {listing.applyUrl && <a className="button primary" href={listing.applyUrl} target="_blank" rel="noopener noreferrer">Apply on employer site <ExternalLink size={17} /></a>}
             {auth ? <div className="track-actions">
-              <button className="button secondary" onClick={() => track('SAVED')}>Save to my tracker</button>
-              <button className="button secondary" onClick={() => track('APPLIED')}>Mark as applied</button>
-              {tracking && <p className="notice" role="status">{tracking}</p>}
+              <button className="button secondary" disabled={updating || tracker.ids.includes(listing.id)} onClick={() => track('SAVED')}>{tracker.ids.includes(listing.id) ? 'In your tracker' : 'Save to my tracker'}</button>
+              <button className="button secondary" disabled={updating || tracking === 'Applied'} onClick={() => track('APPLIED')}>Mark as applied</button>
+              {tracking && !updating && <p className="notice" role="status">{tracking}</p>}
               {trackingError && <p className="error" role="alert">{trackingError}</p>}
             </div> : <p className="track-hint"><Link to="/login">Sign in</Link> to save this listing and track your application.</p>}
           </aside>

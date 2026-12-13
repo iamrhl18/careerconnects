@@ -1,8 +1,9 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, BadgeCheck } from 'lucide-react';
 import { api, types, workplaces } from './api';
 import './employers.css';
+import { Summary, FilterBar } from './Workspace';
 
 const session = 'careerconnect.employer';
 const profileFields = [
@@ -125,6 +126,8 @@ export default function Employers() {
   const [token, setToken] = useState(() => sessionStorage.getItem(session));
   const [data, setData] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [filter, setFilter] = useState('');
+  const [query, setQuery] = useState('');
   const [post, setPost] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -147,7 +150,7 @@ export default function Employers() {
     setBusy(true); setError(''); setNotice('');
     try {
       await api(path, { auth, body, method });
-      setPost(null); setProfile(null);
+      setPost(null); setProfile(null); setFilter(''); setQuery('');
       setNotice(method === 'PUT' ? 'Profile submitted for review.' : 'Listing updated.');
       await refresh();
     } catch (e) { setError(e.message); }
@@ -155,14 +158,19 @@ export default function Employers() {
   }
   if (!token) return <main className="shell standalone emp"><Auth login={login}/></main>;
   const account = data?.employer;
+  const jobs = data?.jobs || [];
+  const visible = jobs.filter(row => (!filter || row.status === filter) &&
+    [row.job.title, row.job.location, row.job.skills].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const approved = account?.status === 'APPROVED';
   const cancel = () => { setProfile(null); setPost(null); setError(''); };
   return <main className="shell standalone emp">
-    <div className="emp-row">
-      <h1>{account?.profile.company || 'Employer dashboard'}</h1>
+    <div className="workspace-banner">
+      <div><p className="eyebrow">Employer workspace</p>
+        <h1>{account?.profile.company || 'Employer dashboard'}</h1>
+        {account && <p>{account.email} &middot; <strong>{account.status}</strong></p>}
+      </div>
       <button className="button secondary" disabled={busy} onClick={() => login(null)}>Employer sign out</button>
     </div>
-    {account && <p>{account.email} · <strong>{account.status}</strong></p>}
     {notice && <p className="notice" role="status">{notice}</p>}
     {account && (profile ? <form className="panel" onSubmit={event => {
       event.preventDefault();
@@ -177,7 +185,7 @@ export default function Employers() {
         {account.status !== 'DRAFT' && <button className="button secondary" type="button" onClick={cancel}>Cancel</button>}
       </div>
     </form> : post ? <Position {...{post,auth,submit,busy,cancel}}/> : <>
-      <section className="panel">
+      <section className="panel employer-controls">
         {approved ? <h2><BadgeCheck size={22}/> Approved employer</h2> : <h2>{{PENDING:'Awaiting admin review',REJECTED:'Changes requested',SUSPENDED:'Posting suspended'}[account.status]}</h2>}
         {account.reason && <p>{account.reason}</p>}
         {!approved && <p>Posting is disabled until admin approval. Check back here for updates.</p>}
@@ -187,10 +195,15 @@ export default function Employers() {
           <button className="button secondary" onClick={() => refresh().catch(e => setError(e.message))}>Refresh status</button>
         </div>
       </section>
-      <h2>Your listings ({data.jobs.length})</h2>
-      {data.jobs.map(row => <article className="panel" key={row.id}>
-        <h3>{row.job.title}</h3>
-        <p>{types[row.job.type]} · {row.job.location} · {row.status} · Apply by {row.job.deadline}</p>
+      {(approved || jobs.length > 0) && <>
+        <Summary values={[['All',jobs.length],...['Active','Closed','Expired'].map(status => [status,jobs.filter(row => row.status === status).length])]}/>
+        <h2>Your listings ({jobs.length})</h2>
+        {jobs.length > 0 && <FilterBar label="your listings" options={{Active:'Active',Closed:'Closed',Expired:'Expired'}} value={filter} change={setFilter} text={query} search={setQuery}/>}
+        {!visible.length && <div className="state">{jobs.length ? 'No listings match these filters.' : 'Post your first opportunity to get started.'}</div>}
+      </>}
+      {visible.map(row => <article className="panel employer-job" key={row.id}>
+        <div className="emp-row"><h3>{row.job.title}</h3><span className="pill" data-status={row.status}>{row.status}</span></div>
+        <p>{types[row.job.type]} · {row.job.location} · Apply by {row.job.deadline}</p>
         {approved && <div className="emp-row">
           {row.status === 'Active' && <Link className="button primary" to={(row.job.type === 'JOB' ? '/jobs/' : '/internships/') + row.id}>View listing</Link>}
           <button className="button secondary" disabled={busy} onClick={() => { setPost(row); setNotice(''); }}>Edit and publish</button>
@@ -209,7 +222,11 @@ export default function Employers() {
 }
 
 export function EmployerReview({ auth }) {
+  const [filter, setFilter] = useState('');
+  const [query, setQuery] = useState('');
   const [accounts, setAccounts] = useState([]);
+  const visible = accounts.filter(e => (!filter || e.status === filter) &&
+    [e.profile.company, e.email, e.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const [reports, setReports] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -233,7 +250,8 @@ export function EmployerReview({ auth }) {
   return <main className="shell standalone emp">
     <div className="emp-row"><Link to="/admin">← Manage listings</Link>
       <button className="button secondary" disabled={busy} onClick={() => load()}>Refresh</button></div>
-    <h1>Employer reviews</h1>
+    <div className="workspace-banner"><div><p className="eyebrow">Administration</p><h1>Employer reviews</h1></div>
+      <strong>{accounts.filter(e => e.status === 'PENDING').length} pending</strong></div>
     {error && <p className="error" role="alert">{error}</p>}
     <h2>Reports ({reports.length})</h2>
     {reports.map(r => <article key={r.listing_id + '-' + r.user_id} className="panel">
@@ -246,7 +264,9 @@ export function EmployerReview({ auth }) {
     </article>)}
     <h2>Companies ({accounts.length})</h2>
     <p>Verify the recruiter independently using official company contact details. Email ownership is not confirmed automatically.</p>
-    {accounts.map(e => <details className="panel" key={e.id + '-' + e.revision}>
+    <FilterBar label="companies" options={{PENDING:'Pending',APPROVED:'Approved',REJECTED:'Rejected',SUSPENDED:'Suspended'}} value={filter} change={setFilter} text={query} search={setQuery}/>
+    {!visible.length && !busy && <p>No matching companies.</p>}
+    {visible.map(e => <details className="panel" key={e.id + '-' + e.revision}>
       <summary>#{e.id} · {e.profile.company} · {e.status}{e.duplicates > 0 && ' · Possible duplicate'}</summary>
       <p>{e.email}</p>
       {e.reason && <p>{e.reason}</p>}
