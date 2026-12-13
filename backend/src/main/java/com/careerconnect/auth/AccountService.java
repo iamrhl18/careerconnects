@@ -62,7 +62,8 @@ public class AccountService {
                 if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) throw new IllegalArgumentException();
             } catch (RuntimeException e) { throw bad("Profile photo must be a valid HTTPS image URL."); }
         }
-        return store.update(id, new Account.ProfileUpdate(name, clean(input.location(), 240), clean(input.headline(), 180), clean(input.bio(), 2000), photo));
+        return store.update(id, new Account.ProfileUpdate(name, clean(input.location(), 240), clean(input.headline(), 180), clean(input.bio(), 2000), photo,
+            input.skills() == null ? null : clean(input.skills(), 1500)));
     }
 
     public List<ApplicationStore.ApplicationItem> applications(long id) { return applications.forUser(id); }

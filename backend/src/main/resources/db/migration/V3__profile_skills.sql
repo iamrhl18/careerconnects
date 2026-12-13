@@ -1,0 +1,1 @@
+ALTER TABLE cc_user ADD COLUMN skills varchar(1500) NOT NULL DEFAULT '';

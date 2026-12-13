@@ -36,3 +36,19 @@
   .resume-sheet { font-size:11pt }
 }
 
+.resume-editor { margin:0; min-inline-size:0 }
+.resume-editor fieldset { min-inline-size:0; margin:12px 0; border:1px solid var(--line); border-radius:12px; padding:14px }
+.resume-editor legend { color:var(--accent); font-weight:700; padding:0 6px }
+.resume-editor input[type=checkbox] { display:inline; width:auto; accent-color:var(--action) }
+.resume-editor select { padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink) }
+.resume-block > .resume-bar { margin-top:12px }
+.resume-entry { margin-bottom:.8em }
+.resume-entry strong { break-after:avoid }
+.skill-list > div { display:flex; align-items:center; gap:8px; margin:6px 0 }
+.skill-list input { min-width:0; flex:1 }
+.skill-list button { display:inline-flex; align-items:center; gap:5px; padding:8px 12px; background:var(--surface); color:var(--accent); border:1px solid var(--line); border-radius:24px }
+.skill-list button:disabled { opacity:.5 }
+@media screen and (min-width:1000px) {
+  .resume-editor fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px }
+  .resume-editor fieldset label:has(textarea, [type=checkbox]), .resume-editor fieldset button { grid-column:1/-1 }
+}

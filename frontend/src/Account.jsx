@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BriefcaseBusiness, CircleUserRound, LogOut, Save } from 'lucide-react';
+import SkillList from './SkillList';
 import { api } from './api';
 
 export const applicationStatuses = {
@@ -64,7 +65,7 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
       api('/me/applications', { auth: 'Bearer ' + auth.token, signal: controller.signal }),
     ]).then(([profile, tracked]) => {
       setAccount(profile);
-      setDraft({ fullName: profile.fullName, location: profile.location, headline: profile.headline, bio: profile.bio, photoUrl: profile.photoUrl });
+      setDraft({ fullName: profile.fullName, location: profile.location, headline: profile.headline, bio: profile.bio, skills: profile.skills || '', photoUrl: profile.photoUrl });
       setApplications(tracked);
     }).catch(failure => { if (!controller.signal.aborted) setError(failure.message); });
     return () => controller.abort();
@@ -75,7 +76,7 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
     setBusy(true); setError(''); setNotice('');
     try {
       const saved = await api('/me', { auth: 'Bearer ' + auth.token, body: draft, method: 'PUT' });
-      setAccount(saved); setDraft({ fullName: saved.fullName, location: saved.location, headline: saved.headline, bio: saved.bio, photoUrl: saved.photoUrl });
+      setAccount(saved); setDraft({ fullName: saved.fullName, location: saved.location, headline: saved.headline, bio: saved.bio, skills: saved.skills || '', photoUrl: saved.photoUrl });
       onAccount(saved); setNotice('Profile saved.');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
@@ -107,6 +108,7 @@ export function ProfilePage({ auth, onLogout, onAccount }) {
           <label>Headline<input maxLength={180} placeholder="Java developer seeking backend roles" value={draft.headline} onChange={e => setDraft({ ...draft, headline: e.target.value })} /></label>
           <label>Location<input maxLength={240} placeholder="Noida, India" value={draft.location} onChange={e => setDraft({ ...draft, location: e.target.value })} /></label>
           <label>Profile photo URL<input type="url" maxLength={2048} placeholder="https://…" value={draft.photoUrl} onChange={e => setDraft({ ...draft, photoUrl: e.target.value })} /></label>
+          <SkillList value={draft.skills} onChange={skills => setDraft({ ...draft, skills })}/>
           <label>About you<textarea rows={5} maxLength={2000} value={draft.bio} onChange={e => setDraft({ ...draft, bio: e.target.value })} /></label>
         </fieldset>}
         <button className="button primary" disabled={busy || !draft}><Save size={16} /> {busy ? 'Saving…' : 'Save profile'}</button>

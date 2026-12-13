@@ -23,6 +23,13 @@ class PortalApi {
         this.integrations = integrations;
     }
 
+    record SummaryInput(String headline, String about, String skills) {}
+
+    @PostMapping("/me/resume-summary")
+    Map<String, String> summary(org.springframework.security.core.Authentication user, @RequestBody SummaryInput input) {
+        return Map.of("summary", integrations.resumeSummary(user.getName(), input.headline(), input.about(), input.skills()));
+    }
+
     @GetMapping("/health")
     Map<String, String> health() { return Map.of("status", "up"); }
 
