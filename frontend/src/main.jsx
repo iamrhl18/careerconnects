@@ -11,6 +11,7 @@ import './style.css';
 import { OpportunityCard, OpportunitySwitch } from './OpportunityCards';
 import { CareerArtwork, CareerFooter, CareerHeader, useCareerReveals } from './CareerDesign';
 import './career-design.css';
+import ResumeBuilder from './ResumeBuilder';
 
 function useData(path) {
   const [result, setResult] = useState(null);
@@ -207,6 +208,7 @@ function App() {
   return <><CareerHeader accountPath={auth ? "/profile" : "/login"} accountLabel={auth ? "My profile" : "Sign in"} /><Routes>
     <Route path="/" element={<Home />} /><Route path="/jobs" element={<Browse type="JOB" />} /><Route path="/internships" element={<Browse type="INTERNSHIP" />} />
     <Route path="/jobs/:id" element={<Detail auth={auth} />} /><Route path="/internships/:id" element={<Detail auth={auth} />} />
+    <Route path="/resume-builder" element={<ResumeBuilder />} />
     <Route path="/blogs" element={<Blog />} /><Route path="/blogs/:slug" element={<Article />} />
     <Route path="/login" element={<AuthPage mode="login" onLogin={login} />} /><Route path="/signup" element={<AuthPage mode="signup" onLogin={login} />} />
     <Route path="/profile" element={<ProfilePage auth={auth} onLogout={logout} onAccount={updateAccount} />} />

@@ -1,0 +1,38 @@
+﻿.resume-builder { width:min(1160px,94%); margin:44px auto; color:var(--ink) }
+.resume-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px }
+.resume-builder h1, .resume-builder h2 { margin-right:auto; font-size:1.2rem; letter-spacing:-.03em }
+.resume-builder h1 { font-size:clamp(2rem,4vw,3rem) }
+.resume-builder button { display:inline-flex; align-items:center; gap:6px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:24px; padding:9px 14px; font-size:.875rem; font-weight:700 }
+.resume-builder button:is(:hover,[aria-pressed=true],.resume-export) { background:var(--action); color:var(--action-text) }
+.resume-layout { display:grid; grid-template-columns: 2fr 3fr; gap:3%; align-items:start; margin-top:26px }
+.resume-editor { padding:22px; border-radius:20px; background:var(--surface); border:1px solid var(--line); min-width:0 }
+.resume-editor label { display:block; font-size:.88rem; font-weight:700; margin-bottom:14px }
+.resume-editor :is(input,textarea) { display:block; width:100%; margin:6px 0; padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--paper); color:var(--ink); font-size:1rem; font-weight:400; line-height:1.4; resize:vertical }
+.resume-editor [role=status] { min-height:32px; color:var(--accent); font-size:.85rem; margin-top:6px }
+.resume-block { border-top:1px solid var(--line); padding-top:10px; margin-top:12px }
+.resume-block input { font-weight:bold }
+.resume-preview { min-width:0 }
+@media screen and (min-width: 801px) {
+  .resume-preview { position:sticky; top:90px; max-height:calc(100vh - 100px); overflow:auto }
+  .resume-preview .resume-bar { position:sticky; top:0; background:var(--paper); padding:5px 0 }
+}
+@media screen and (max-width:800px) {
+  .resume-layout { grid-template-columns:100%; gap:24px }
+}
+.resume-sheet { background:white; color:#19202a; padding:8%; min-height: min(90vw,900px); font:15px/1.5 Arial,sans-serif; overflow-wrap:anywhere }
+.resume-sheet h2, .resume-sheet h3 { font-family:inherit; color:#962442; letter-spacing:normal; font-size:2em; line-height:1.18 }
+.resume-sheet h3 { margin:1.4em 0 .35em; font-size:1em; text-transform:uppercase; letter-spacing:.08em; break-after:avoid }
+.resume-identity { border-bottom:2px solid; padding-bottom:1em; margin-bottom:1em; break-inside:avoid }
+.resume-identity div { margin-top:.4em; font-size:.92em }
+.resume-sheet p { white-space:pre-wrap; color:inherit; orphans:2; widows:2 }
+.resume-sheet.Classic { font-family:Georgia,serif }
+.Classic .resume-identity { text-align:center }
+.resume-sheet.Classic :is(h2,h3) { color:#111 }
+@media print {
+  html:has(.resume-builder), body:has(.resume-builder) { background:white; color-scheme:light }
+  #root:has(.resume-builder) > :not(.resume-builder),
+  .resume-builder > :not(.resume-layout), .resume-editor, .resume-preview > .resume-bar { display:none !important }
+  .resume-builder, .resume-layout, .resume-sheet { display:block; width:100%; padding:0; margin:0; min-height:0 }
+  .resume-sheet { font-size:11pt }
+}
+
